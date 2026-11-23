@@ -30,7 +30,7 @@ public interface AppointmentMapper {
     @Mapping(target = "createdDateTime", ignore = true)
     @Mapping(target = "lastUpdatedDateTime", ignore = true)
     @Mapping(target = "lastUpdatedBy", ignore = true)
-    Appointment toModel(AppointmentDto timeSlotDto);
+    Appointment toModel(AppointmentDto appointmentDto);
 
     @Named("objectIdToString")
     default String objectIdToString(ObjectId id) {

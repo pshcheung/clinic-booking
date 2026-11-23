@@ -79,8 +79,16 @@ The main API runs under `clinic-booking-service` (port depends on the active Spr
 | `GET /api/v1/therapists/appointments?startDate=YYYYMMDD&endDate=YYYYMMDD` | Get appointments for the authenticated therapist and date range. |
 | `POST /api/v1/therapists/timeslots` | Submit timeslots. |
 | `PUT /api/v1/therapists/timeslots/{id}` | Update a pending timeslot. |
+| `GET /api/v1/admin/appointments?status=REQUESTED&page=0&size=25` | Page through appointments by status (maximum page size is 100). Admin and manager roles. |
+| `GET /api/v1/admin/appointments/eligible-therapists` | Find therapists with approved service-matching availability at the requested time. |
+| `PUT /api/v1/admin/appointments/{id}/assignment` | Assign an eligible therapist to a requested appointment and accept it. |
+| `POST /api/v1/admin/appointments` | Create and assign a walk-in or phone-in appointment. |
+| `PUT /api/v1/admin/appointments/{id}/status` | Mark an accepted appointment completed or unattended. |
+| `GET /api/v1/admin/timeslots?status=PROPOSED&page=0&size=25` | Page through submitted timeslots by review status. |
+| `PUT /api/v1/admin/timeslots/{id}/decision` | Approve or reject a proposed timeslot. |
+| `POST /api/v1/client/appointments/request` | Create a client appointment request with `REQUESTED` status. |
 
-The therapist routes are protected by role checks. See the controller annotations and `security/SecurityConfig.java` for the authoritative access rules and additional legacy endpoints.
+Admin lists are paginated to support large queues. Therapist assignment and walk-in/phone-in creation are checked against approved availability, requested service codes, and overlapping accepted appointments. The therapist routes are protected by role checks. See the controller annotations and `security/SecurityConfig.java` for the authoritative access rules and additional legacy endpoints.
 
 ## Local development
 

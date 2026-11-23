@@ -2,7 +2,7 @@ import {ServiceType} from './service-type';
 
 export class Timeslot {
   id?: string;
-  servicesToProvide : ServiceType[] = [];
+  servicesToProvide : Array<ServiceType | string> = [];
   startDateTime: Date = new Date();
   endDateTime: Date = new Date();
   type: TimeslotType | undefined = undefined;

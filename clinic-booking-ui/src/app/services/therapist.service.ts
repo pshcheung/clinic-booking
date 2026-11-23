@@ -100,7 +100,7 @@ export class TherapistService {
     const payload = slots.map(slot => ({...slot,
       startDateTime: this.toLocalDateTime(slot.startDateTime),
       endDateTime: this.toLocalDateTime(slot.endDateTime),
-      servicesToProvide: slot.servicesToProvide.map(service => (service.code ?? service.id)),
+      servicesToProvide: slot.servicesToProvide.map(service => service),
     }));
     return this._http.post(`${NAV_URL}/api/v1/therapists/timeslots`, payload, {responseType: 'text'});
   }
@@ -110,7 +110,7 @@ export class TherapistService {
       startDateTime: this.toLocalDateTime(slot.startDateTime),
       endDateTime: this.toLocalDateTime(slot.endDateTime),
       servicesToProvide: slot.servicesToProvide
-        .map(service => service.code ?? service.id)
+        .map(service => typeof service === 'string' ? service : service.code ?? service.id)
         .filter((code): code is string => !!code),
     };
     return this._http.put<Timeslot>(`${NAV_URL}/api/v1/therapists/timeslots/${slot.id}`, payload);

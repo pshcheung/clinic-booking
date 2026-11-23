@@ -28,7 +28,7 @@ public class AppointmentService {
     private AppointmentMapper appointmentMapper;
 
     public List<AppointmentDto> getAppointments(Jwt jwtToken) {
-        return appointmentsRepository.findByAssignedTherapist(jwtToken.getSubject()).stream()
+        return appointmentsRepository.findByAssignedTherapistSubject(jwtToken.getSubject()).stream()
                 .map(appointmentMapper::toDto)
                 .toList();
     }

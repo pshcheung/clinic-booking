@@ -168,7 +168,11 @@ export class TimeslotCalendar implements OnInit {
     this.editModel.set({
       start: this.toLocalInput(new Date(slot.startDateTime)),
       end: this.toLocalInput(new Date(slot.endDateTime)),
-      servicesToProvide: (slot.servicesToProvide ?? []).map(service => ({...service})),
+      servicesToProvide: (slot.servicesToProvide ?? []).map(service => {
+        const code = this.serviceCode(service);
+        return this.editableServices().find(option => option.id === code || option.code === code)
+          ?? {id: code, code};
+      }),
     });
     this.editing.set(true);
   }
@@ -176,16 +180,24 @@ export class TimeslotCalendar implements OnInit {
   toggleEditService(service: ServiceType): void {
     this.editModel.update(model => ({
       ...model,
-      servicesToProvide: model.servicesToProvide.some(selected => selected.id === service.id)
-        ? model.servicesToProvide.filter(selected => selected.id !== service.id)
+      servicesToProvide: model.servicesToProvide.some(selected => this.serviceCode(selected) === service.id)
+        ? model.servicesToProvide.filter(selected => this.serviceCode(selected) !== service.id)
         : [...model.servicesToProvide, {...service}],
     }));
   }
 
+  serviceCode(service: ServiceType | string): string {
+    return typeof service === 'string' ? service : service.code ?? service.id ?? '';
+  }
+
   saveEdit(): void {
     const slot = this.selectedSlot();
-    const {start, end} = this.editModel();
+    const {start, end, servicesToProvide} = this.editModel();
     if (!slot?.id || !start || !end) return;
+    if (servicesToProvide.length === 0) {
+      this.error.set('availability.errors.chooseService');
+      return;
+    }
     const startDateTime = new Date(start);
     const endDateTime = new Date(end);
     if (Number.isNaN(startDateTime.getTime()) || endDateTime <= startDateTime) {

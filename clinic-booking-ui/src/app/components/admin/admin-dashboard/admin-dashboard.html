@@ -1,1 +1,430 @@
-<p>{{ title() | translate }} {{ 'common.pageReady' | translate }}</p>
+<main class="admin-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'admin.dashboard.eyebrow' | translate }}</p>
+      <h1>{{ title() | translate }}</h1>
+      <p class="intro">{{ 'admin.dashboard.intro' | translate }}</p>
+    </div>
+    <label class="page-size-control">
+      <span>{{ 'admin.pagination.rows' | translate }}</span>
+      <select [value]="pageSize()" (change)="setPageSize($any($event.target).value)">
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </label>
+  </header>
+
+  <nav class="section-tabs" role="tablist" [attr.aria-label]="'admin.dashboard.sections' | translate">
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'appointments'"
+            [class.active]="section() === 'appointments'"
+            (click)="selectSection('appointments')">{{ 'admin.sections.appointments' | translate }}
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'timeslots'"
+            [class.active]="section() === 'timeslots'"
+            (click)="selectSection('timeslots')">{{ 'admin.sections.timeslots' | translate }}
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'clients'"
+            [class.active]="section() === 'clients'"
+            (click)="selectSection('clients')">{{ 'admin.sections.clients' | translate }}
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'create'"
+            [class.active]="section() === 'create'"
+            (click)="selectSection('create')">{{ 'admin.sections.create' | translate }}
+    </button>
+  </nav>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() | translate }}</p>
+  }
+  @if (success()) {
+    <p class="feedback success" role="status">{{ success() | translate }}</p>
+  }
+
+  @if (section() === 'clients') {
+    <section class="work-panel" aria-labelledby="clients-title">
+      <div class="panel-heading">
+        <div><h2 id="clients-title">{{ 'admin.clients.title' | translate }}</h2>
+          <p>{{ 'admin.clients.help' | translate }}</p></div>
+        <form class="client-search" (ngSubmit)="searchForClients()">
+          <label>{{ 'admin.clients.searchLabel' | translate }}</label>
+          <div class="client-search-fields">
+            <input type="search" [ngModel]="clientSearchInput().firstName" (ngModelChange)="clientSearchInput.set({...clientSearchInput(), firstName: $event})" name="clientFirstName" placeholder="First name"/>
+            <input type="search" [ngModel]="clientSearchInput().lastName" (ngModelChange)="clientSearchInput.set({...clientSearchInput(), lastName: $event})" name="clientLastName" placeholder="Last name"/>
+            <input type="search" [ngModel]="clientSearchInput().phone" (ngModelChange)="clientSearchInput.set({...clientSearchInput(), phone: $event})" name="clientPhone" placeholder="Phone number"/>
+            <button class="button primary" type="submit">{{ 'admin.clients.search' | translate }}</button>
+          </div>
+        </form>
+      </div>
+      @if (loading()) {
+        <p class="loading" role="status">{{ 'admin.loading' | translate }}</p>
+      } @else if (clientsPage(); as result) {
+        @if (result.content.length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+              <tr>
+                <th>First name</th><th>Last name</th><th>Email</th><th>Phone</th><th></th>
+              </tr>
+              </thead>
+              <tbody>@for (client of result.content; track client.id) {
+                <tr>
+                  <td>{{ client.firstName }}</td><td>{{ client.lastName }}</td><td>{{ client.emailAddress || '—' }}</td><td>{{ formatPhoneNumber(client.phoneAddress) }}</td>
+                  <td><button type="button" class="button secondary" (click)="selectClient(client)">Appointments</button></td>
+                </tr>
+              }</tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">{{ 'admin.clients.empty' | translate }}</p>
+        }
+        <div class="pagination"><span>{{
+            'admin.pagination.summary' | translate:{
+              start: result.totalElements ? result.number * result.size + 1 : 0,
+              end: result.number * result.size + result.content.length,
+              total: result.totalElements
+            }
+          }}</span>
+          <div>
+            <button type="button" class="button secondary" [disabled]="result.number <= 0 || loading()"
+                    (click)="loadClients(result.number - 1)">{{ 'admin.pagination.previous' | translate }}
+            </button>
+            <span>{{
+                'admin.pagination.page' | translate:{
+                  current: result.totalPages ? result.number + 1 : 0,
+                  total: result.totalPages
+                }
+              }}</span>
+            <button type="button" class="button secondary"
+                    [disabled]="result.number + 1 >= result.totalPages || loading()"
+                    (click)="loadClients(result.number + 1)">{{ 'admin.pagination.next' | translate }}
+            </button>
+          </div>
+        </div>
+        @if (selectedClient(); as client) {
+          <div class="client-appointments">
+            <div class="panel-heading"><div><h3>{{ client.firstName }} {{ client.lastName }}</h3><p>{{ client.emailAddress || client.phoneAddress }}</p></div>
+              <label class="filter-control"><span>Appointment history</span><select [value]="clientAppointmentPeriod()" (change)="setClientAppointmentPeriod($any($event.target).value)"><option value="FUTURE">Future appointments</option><option value="PAST">Past appointments</option></select></label>
+            </div>
+            @if (loading()) { <p class="loading" role="status">{{ 'admin.loading' | translate }}</p> }
+            @else if (clientAppointmentsPage(); as appointments) {
+              @if (appointments.content.length) {
+                <div class="table-scroll"><table><thead><tr><th>{{ 'admin.appointments.dateTime' | translate }}</th><th>{{ 'admin.appointments.therapies' | translate }}</th><th>{{ 'admin.appointments.therapist' | translate }}</th><th>{{ 'admin.appointments.status' | translate }}</th></tr></thead>
+                  <tbody>@for (appointment of appointments.content; track appointment.id) {<tr><td>{{ appointment.startDateTime | date:'medium' }}</td><td>{{ formatServices(appointment.requestedServiceCodes) }}</td><td>{{ appointment.assignedTherapistName || '—' }}</td><td>{{ ('admin.status.' + appointment.status) | translate }}</td></tr>}</tbody></table></div>
+              } @else { <p class="empty-state">{{ 'admin.appointments.empty' | translate }}</p> }
+            }
+          </div>
+        }
+      }
+    </section>
+  }
+
+  @if (section() === 'appointments') {
+    <section class="work-panel" aria-labelledby="appointments-title">
+      <div class="panel-heading">
+        <div><h2 id="appointments-title">{{ 'admin.appointments.title' | translate }}</h2>
+          <p>{{ 'admin.appointments.help' | translate }}</p></div>
+        <label class="filter-control"><span>{{ 'admin.appointments.filterStatus' | translate }}</span>
+          <select [value]="appointmentStatus()" (change)="setAppointmentStatus($any($event.target).value)">
+            <option value="REQUESTED">{{ 'admin.status.REQUESTED' | translate }}</option>
+            <option value="ACCEPTED">{{ 'admin.status.ACCEPTED' | translate }}</option>
+            <option value="COMPLETED">{{ 'admin.status.COMPLETED' | translate }}</option>
+            <option value="UNATTENDED">{{ 'admin.status.UNATTENDED' | translate }}</option>
+            <option value="CANCELLED">{{ 'admin.status.CANCELLED' | translate }}</option>
+            <option value="REJECTED">{{ 'admin.status.REJECTED' | translate }}</option>
+          </select>
+        </label>
+      </div>
+
+      @if (loading()) {
+        <p class="loading" role="status">{{ 'admin.loading' | translate }}</p>
+      }
+      @if (!loading() && appointmentsPage(); as result) {
+        @if (result.content.length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+              <tr>
+                <th>{{ 'admin.appointments.client' | translate }}</th>
+                <th>{{ 'admin.appointments.therapies' | translate }}</th>
+                <th>{{ 'admin.appointments.dateTime' | translate }}</th>
+                <th>{{ 'admin.appointments.therapist' | translate }}</th>
+                <th>{{ 'admin.appointments.source' | translate }}</th>
+                <th>{{ 'admin.appointments.status' | translate }}</th>
+                <th>{{ 'admin.appointments.actions' | translate }}</th>
+              </tr>
+              </thead>
+              <tbody>
+                @for (appointment of result.content; track appointment.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ appointment.clientName || ('admin.appointments.unknownClient' | translate) }}</strong>
+                      @if (appointment.clientEmail) {
+                        <small>{{ appointment.clientEmail }}</small>
+                      }
+                      @if (appointment.clientPhone) {
+                        <small>{{ formatPhoneNumber(appointment.clientPhone) }}</small>
+                      }
+                    </td>
+                    <td>{{ formatServices(appointment.requestedServiceCodes) }}</td>
+                    <td>{{ appointment.startDateTime | date:'medium' }}
+                      <small>{{ appointment.endDateTime | date:'shortTime' }}</small></td>
+                    <td>{{ appointment.assignedTherapistName || '—' }}</td>
+                    <td>{{ ('admin.source.' + (appointment.source || 'ONLINE')) | translate }}</td>
+                    <td><span class="status"
+                              [attr.data-status]="appointment.status">{{ ('admin.status.' + appointment.status) | translate }}</span>
+                    </td>
+                    <td class="actions-cell">
+                      @if (appointment.status === 'REQUESTED') {
+                        <button class="button secondary" type="button" [disabled]="findingTherapists()"
+                                (click)="findTherapists(appointment)">{{ 'admin.appointments.findTherapist' | translate }}
+                        </button>
+                        @if (assigningAppointment()?.id === appointment.id) {
+                          @if (findingTherapists()) {
+                            <small>{{ 'admin.loadingTherapists' | translate }}</small>
+                          } @else if (therapistOptions().length) {
+                            <label class="inline-select"><span
+                              class="visually-hidden">{{ 'admin.appointments.chooseTherapist' | translate }}</span>
+                              <select [value]="selectedTherapist()"
+                                      (change)="selectedTherapist.set($any($event.target).value)">
+                                <option value="">{{ 'admin.appointments.chooseTherapist' | translate }}</option>
+                                @for (therapist of therapistOptions(); track therapist.subject) {
+                                  <option [value]="therapist.subject">{{ therapist.name }}</option>
+                                }
+                              </select>
+                            </label>
+                            <button class="button primary" type="button"
+                                    [disabled]="!selectedTherapist() || busyId() === appointment.id"
+                                    (click)="assignAndAccept(appointment)">{{ 'admin.appointments.assignAccept' | translate }}
+                            </button>
+                          } @else {
+                            <small>{{ 'admin.appointments.noTherapist' | translate }}</small>
+                          }
+                        }
+                      } @else if (appointment.status === 'ACCEPTED') {
+                        <button class="button primary" type="button" [disabled]="busyId() === appointment.id"
+                                (click)="updateAppointmentStatus(appointment, 'COMPLETED')">{{ 'admin.appointments.markCompleted' | translate }}
+                        </button>
+                        <button class="button secondary" type="button" [disabled]="busyId() === appointment.id"
+                                (click)="updateAppointmentStatus(appointment, 'UNATTENDED')">{{ 'admin.appointments.markUnattended' | translate }}
+                        </button>
+                      } @else {
+                        <span class="muted">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">{{ 'admin.appointments.empty' | translate }}</p>
+        }
+        <div class="pagination" aria-live="polite">
+          <span>{{
+              'admin.pagination.summary' | translate:{
+                start: result.totalElements ? result.number * result.size + 1 : 0,
+                end: result.number * result.size + result.content.length,
+                total: result.totalElements
+              }
+            }}</span>
+          <div>
+            <button type="button" class="button secondary" [disabled]="result.number <= 0 || loading()"
+                    (click)="loadAppointments(result.number - 1)">{{ 'admin.pagination.previous' | translate }}
+            </button>
+            <span>{{
+                'admin.pagination.page' | translate:{
+                  current: result.totalPages ? result.number + 1 : 0,
+                  total: result.totalPages
+                }
+              }}</span>
+            <button type="button" class="button secondary"
+                    [disabled]="result.number + 1 >= result.totalPages || loading()"
+                    (click)="loadAppointments(result.number + 1)">{{ 'admin.pagination.next' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  @if (section() === 'timeslots') {
+    <section class="work-panel" aria-labelledby="timeslots-title">
+      <div class="panel-heading">
+        <div><h2 id="timeslots-title">{{ 'admin.timeslots.title' | translate }}</h2>
+          <p>{{ 'admin.timeslots.help' | translate }}</p></div>
+        <label class="filter-control"><span>{{ 'admin.timeslots.filterStatus' | translate }}</span>
+          <select [value]="timeslotStatus()" (change)="setTimeslotStatus($any($event.target).value)">
+            <option value="PROPOSED">{{ 'admin.timeslotStatus.PROPOSED' | translate }}</option>
+            <option value="ACCEPTED">{{ 'admin.timeslotStatus.ACCEPTED' | translate }}</option>
+            <option value="REJECTED">{{ 'admin.timeslotStatus.REJECTED' | translate }}</option>
+          </select>
+        </label>
+      </div>
+      @if (loading()) {
+        <p class="loading" role="status">{{ 'admin.loading' | translate }}</p>
+      }
+      @if (!loading() && timeslotsPage(); as result) {
+        @if (result.content.length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+              <tr>
+                <th>{{ 'admin.timeslots.therapist' | translate }}</th>
+                <th>{{ 'admin.timeslots.therapies' | translate }}</th>
+                <th>{{ 'admin.timeslots.dateTime' | translate }}</th>
+                <th>{{ 'admin.timeslots.status' | translate }}</th>
+                <th>{{ 'admin.timeslots.actions' | translate }}</th>
+              </tr>
+              </thead>
+              <tbody>@for (timeslot of result.content; track timeslot.id) {
+                <tr class="selectable-row" tabindex="0" (click)="openTimeslot(timeslot)" (keydown.enter)="openTimeslot(timeslot)" (keydown.space)="$event.preventDefault(); openTimeslot(timeslot)">
+                  <td>{{ timeslot.therapistName || ('admin.timeslots.unknownTherapist' | translate) }}</td>
+                  <td>{{ formatServices(timeslot.serviceCodes) }}</td>
+                  <td>{{ timeslot.startDateTime | date:'medium' }}
+                    <small>{{ timeslot.endDateTime | date:'shortTime' }}</small></td>
+                  <td><span class="status"
+                            [attr.data-status]="timeslot.status">{{ ('admin.timeslotStatus.' + timeslot.status) | translate }}</span>
+                  </td>
+                  <td class="actions-cell">
+                    @if (timeslot.status === 'PROPOSED') {
+                      <span class="muted">{{ 'admin.timeslots.openDetails' | translate }}</span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                </tr>
+              }</tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">{{ 'admin.timeslots.empty' | translate }}</p>
+        }
+        <div class="pagination" aria-live="polite">
+          <span>{{
+              'admin.pagination.summary' | translate:{
+                start: result.totalElements ? result.number * result.size + 1 : 0,
+                end: result.number * result.size + result.content.length,
+                total: result.totalElements
+              }
+            }}</span>
+          <div>
+            <button type="button" class="button secondary" [disabled]="result.number <= 0 || loading()"
+                    (click)="loadTimeslots(result.number - 1)">{{ 'admin.pagination.previous' | translate }}
+            </button>
+            <span>{{
+                'admin.pagination.page' | translate:{
+                  current: result.totalPages ? result.number + 1 : 0,
+                  total: result.totalPages
+                }
+              }}</span>
+            <button type="button" class="button secondary"
+                    [disabled]="result.number + 1 >= result.totalPages || loading()"
+                    (click)="loadTimeslots(result.number + 1)">{{ 'admin.pagination.next' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (selectedTimeslot(); as timeslot) {
+        <div class="dialog-backdrop" (click)="selectedTimeslot.set(null)">
+          <section class="timeslot-dialog" role="dialog" aria-modal="true" aria-labelledby="timeslot-dialog-title" (click)="$event.stopPropagation()">
+            <header class="dialog-heading">
+              <div><p class="eyebrow">{{ 'admin.timeslots.dialogEyebrow' | translate }}</p>
+                <h2 id="timeslot-dialog-title">{{ timeslot.therapistName || ('admin.timeslots.unknownTherapist' | translate) }}</h2></div>
+              <button type="button" class="dialog-close" [attr.aria-label]="'admin.timeslots.close' | translate" (click)="selectedTimeslot.set(null)">×</button>
+            </header>
+            <p class="dialog-meta"><span class="status" [attr.data-status]="timeslot.status">{{ ('admin.timeslotStatus.' + timeslot.status) | translate }}</span>
+              <span>{{ 'admin.timeslots.therapist' | translate }}: {{ timeslot.therapistSubject || '—' }}</span></p>
+            <div class="dialog-form">
+              <label>{{ 'admin.timeslots.start' | translate }}<input type="datetime-local" [ngModel]="timeslotEdit().startDateTime" (ngModelChange)="setTimeslotField('startDateTime', $event)" [disabled]="timeslot.status !== 'PROPOSED'" /></label>
+              <label>{{ 'admin.timeslots.end' | translate }}<input type="datetime-local" [ngModel]="timeslotEdit().endDateTime" (ngModelChange)="setTimeslotField('endDateTime', $event)" [disabled]="timeslot.status !== 'PROPOSED'" /></label>
+              <fieldset class="service-picker"><legend>{{ 'admin.timeslots.therapies' | translate }}</legend>
+                @for (service of services; track service.code) {
+                  <label class="service-choice"><input type="checkbox" [checked]="timeslotEdit().serviceCodes.includes(service.code)" (change)="toggleTimeslotService($event, service.code)" [disabled]="timeslot.status !== 'PROPOSED'" />{{ serviceName(service.code) }}</label>
+                }
+              </fieldset>
+            </div>
+            <footer class="dialog-actions">
+              <button type="button" class="button secondary" (click)="selectedTimeslot.set(null)">{{ 'admin.timeslots.close' | translate }}</button>
+              @if (timeslot.status === 'PROPOSED') {
+                <button type="button" class="button secondary" [disabled]="busyId() === timeslot.id || !timeslotEdit().serviceCodes.length" (click)="saveTimeslot()">{{ 'admin.timeslots.update' | translate }}</button>
+                <button type="button" class="button danger" [disabled]="busyId() === timeslot.id" (click)="decideTimeslot(timeslot, 'REJECTED')">{{ 'admin.timeslots.reject' | translate }}</button>
+                <button type="button" class="button primary" [disabled]="busyId() === timeslot.id" (click)="decideTimeslot(timeslot, 'ACCEPTED')">{{ 'admin.timeslots.approve' | translate }}</button>
+              }
+            </footer>
+          </section>
+        </div>
+      }
+    </section>
+  }
+
+  @if (section() === 'create') {
+    <section class="work-panel create-panel" aria-labelledby="create-title">
+      <div class="panel-heading">
+        <div><h2 id="create-title">{{ 'admin.create.title' | translate }}</h2>
+          <p>{{ 'admin.create.help' | translate }}</p></div>
+      </div>
+      <form class="create-form" (ngSubmit)="submitWalkIn()">
+        <label>{{ 'admin.create.firstName' | translate }}<input name="firstName" [(ngModel)]="walkInForm.firstName"
+                                                               required autocomplete="given-name"></label>
+        <label>{{ 'admin.create.lastName' | translate }}<input name="lastName" [(ngModel)]="walkInForm.lastName"
+                                                              required autocomplete="family-name"></label>
+        <label>{{ 'admin.create.clientEmail' | translate }}<input name="clientEmail" type="email"
+                                                                  [(ngModel)]="walkInForm.clientEmail"
+                                                                  autocomplete="email"></label>
+        <label>{{ 'admin.create.clientPhone' | translate }}<input name="clientPhone" type="tel" inputmode="tel"
+                                                                  [ngModel]="walkInForm.clientPhone" (ngModelChange)="setClientPhone($event)"
+                                                                  placeholder="(416) 555-0123" maxlength="14" autocomplete="tel"
+                                                                  aria-describedby="client-phone-format">
+          <small id="client-phone-format" class="helper-text">{{ 'admin.create.phoneFormat' | translate }}</small>
+        </label>
+        <fieldset class="service-picker">
+          <legend>{{ 'admin.create.therapies' | translate }}</legend>
+          @for (service of services; track service.code) {
+            <label class="service-choice"><input type="checkbox"
+                                                 [checked]="walkInForm.requestedServiceCodes.includes(service.code)"
+                                                 (change)="toggleService($event, service.code)"><span>{{ ('serviceTypes.' + service.code) | translate }}</span></label>
+          }
+        </fieldset>
+        <label>{{ 'admin.create.start' | translate }}<input name="startDateTime" type="datetime-local"
+                                                            [(ngModel)]="walkInForm.startDateTime" required></label>
+        <label>{{ 'admin.create.end' | translate }}<input name="endDateTime" type="datetime-local"
+                                                          [(ngModel)]="walkInForm.endDateTime" required></label>
+        <fieldset class="source-picker">
+          <legend>{{ 'admin.create.source' | translate }}</legend>
+          <label><input type="radio" name="source" value="WALK_IN"
+                        [(ngModel)]="walkInForm.source">{{ 'admin.source.WALK_IN' | translate }}</label>
+          <label><input type="radio" name="source" value="PHONE_IN"
+                        [(ngModel)]="walkInForm.source">{{ 'admin.source.PHONE_IN' | translate }}</label>
+        </fieldset>
+        <label class="wide-field">{{ 'admin.create.notes' | translate }}<textarea name="comments" rows="3"
+                                                                                  [(ngModel)]="walkInForm.comments"></textarea></label>
+      </form>
+      <div class="candidate-actions">
+        <button type="button" class="button secondary"
+                [disabled]="!canFindWalkInTherapists() || lookingForWalkInTherapists()"
+                (click)="findWalkInTherapists()">{{ 'admin.create.findTherapists' | translate }}
+        </button>
+        @if (lookingForWalkInTherapists()) {
+          <span>{{ 'admin.loadingTherapists' | translate }}</span>
+        } @else if (walkInTherapistOptions().length) {
+          <label class="therapist-choice"><span>{{ 'admin.create.chooseTherapist' | translate }}</span>
+            <select [value]="walkInSelectedTherapist()"
+                    (change)="walkInSelectedTherapist.set($any($event.target).value)">
+              <option value="">{{ 'admin.create.chooseTherapist' | translate }}</option>
+              @for (therapist of walkInTherapistOptions(); track therapist.subject) {
+                <option [value]="therapist.subject">{{ therapist.name }}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <span class="helper-text">{{ 'admin.create.therapistHelp' | translate }}</span>
+        }
+        <button type="button" class="button primary"
+                [disabled]="!walkInSelectedTherapist() || !walkInForm.firstName.trim() || !walkInForm.lastName.trim() || busyId() === 'create'"
+                (click)="submitWalkIn()">{{ 'admin.create.submit' | translate }}
+        </button>
+      </div>
+    </section>
+  }
+</main>

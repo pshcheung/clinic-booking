@@ -1,0 +1,351 @@
+package com.p2ka.clinic_booking.service;
+
+import com.p2ka.clinic_booking.dto.AdminAppointmentDto;
+import com.p2ka.clinic_booking.dto.AdminClientDto;
+import com.p2ka.clinic_booking.dto.AdminTherapistOptionDto;
+import com.p2ka.clinic_booking.dto.AdminTimeslotDto;
+import com.p2ka.clinic_booking.dto.ClientAppointmentRequestDto;
+import com.p2ka.clinic_booking.dto.CreateAppointmentDto;
+import com.p2ka.clinic_booking.dto.UpdateAdminTimeslotDto;
+import com.p2ka.clinic_booking.model.Appointment;
+import com.p2ka.clinic_booking.model.ServiceType;
+import com.p2ka.clinic_booking.model.Therapist;
+import com.p2ka.clinic_booking.model.Timeslot;
+import com.p2ka.clinic_booking.repository.AppointmentsRepository;
+import com.p2ka.clinic_booking.repository.TherapistRepository;
+import com.p2ka.clinic_booking.repository.TimeslotRepository;
+import org.bson.types.ObjectId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+
+@Service
+public class AppointmentWorkflowService {
+    private final AppointmentsRepository appointmentsRepository;
+    private final TimeslotRepository timeslotRepository;
+    private final TherapistRepository therapistRepository;
+    private final ApplicationDataService applicationDataService;
+
+    public AppointmentWorkflowService(
+            AppointmentsRepository appointmentsRepository,
+            TimeslotRepository timeslotRepository,
+            TherapistRepository therapistRepository,
+            ApplicationDataService applicationDataService) {
+        this.appointmentsRepository = appointmentsRepository;
+        this.timeslotRepository = timeslotRepository;
+        this.therapistRepository = therapistRepository;
+        this.applicationDataService = applicationDataService;
+    }
+
+    public Page<AdminAppointmentDto> appointments(String status, int page, int size) {
+        Appointment.AppointmentStatus parsedStatus = parseAppointmentStatus(status);
+        return appointmentsRepository.findByStatusOrderByStartDateTimeAsc(parsedStatus, pageable(page, size))
+                .map(this::toAdminDto);
+    }
+
+    public Page<AdminClientDto> searchClients(String firstName, String lastName, String phone, int page, int size) {
+        String first = normalized(firstName), last = normalized(lastName), phoneTerm = normalized(phone);
+        Map<String, Appointment> clients = new LinkedHashMap<>();
+        for (Appointment appointment : appointmentsRepository.findAll()) {
+            String[] name = splitName(appointment.getClientName());
+            if (!contains(name[0], first) || !contains(name[1], last) || !contains(appointment.getClientPhone(), phoneTerm)) continue;
+            String key = clientKey(appointment);
+            Appointment current = clients.get(key);
+            if (current == null || appointment.getStartDateTime() != null
+                    && (current.getStartDateTime() == null || appointment.getStartDateTime().isAfter(current.getStartDateTime()))) {
+                clients.put(key, appointment);
+            }
+        }
+        List<AdminClientDto> result = clients.entrySet().stream().map(entry -> {
+            Appointment appt = entry.getValue(); String[] name = splitName(appt.getClientName());
+            return new AdminClientDto(entry.getKey(), name[0], name[1], appt.getClientEmail(), appt.getClientPhone());
+        }).sorted(Comparator.comparing(AdminClientDto::lastName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(AdminClientDto::firstName, String.CASE_INSENSITIVE_ORDER)).toList();
+        Pageable pageable = pageable(page, size);
+        int start = (int) Math.min(pageable.getOffset(), result.size());
+        int end = Math.min(start + pageable.getPageSize(), result.size());
+        return new PageImpl<>(result.subList(start, end), pageable, result.size());
+    }
+
+    public Page<AdminAppointmentDto> clientAppointments(String email, String phone, String name, String period, int page, int size) {
+        if ((email == null || email.isBlank()) && (phone == null || phone.isBlank()) && (name == null || name.isBlank()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Client identity is required");
+        boolean future;
+        try { future = "FUTURE".equalsIgnoreCase(period); if (!future && !"PAST".equalsIgnoreCase(period)) throw new IllegalArgumentException(); }
+        catch (RuntimeException ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Period must be FUTURE or PAST"); }
+        LocalDateTime now = LocalDateTime.now();
+        List<AdminAppointmentDto> result = appointmentsRepository.findAll().stream()
+                .filter(a -> email != null && !email.isBlank() && email.equalsIgnoreCase(a.getClientEmail())
+                        || phone != null && !phone.isBlank() && phone.equals(a.getClientPhone())
+                        || name != null && !name.isBlank() && name.equalsIgnoreCase(a.getClientName()))
+                .filter(a -> a.getStartDateTime() != null && (future ? !a.getStartDateTime().isBefore(now) : a.getStartDateTime().isBefore(now)))
+                .sorted(Comparator.comparing(Appointment::getStartDateTime, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(this::toAdminDto).toList();
+        if (!future) { result = new ArrayList<>(result); Collections.reverse(result); }
+        Pageable pageable = pageable(page, size);
+        int start = (int) Math.min(pageable.getOffset(), result.size()), end = Math.min(start + pageable.getPageSize(), result.size());
+        return new PageImpl<>(result.subList(start, end), pageable, result.size());
+    }
+
+    private String normalized(String value) { return value == null ? "" : value.trim(); }
+    private boolean contains(String value, String term) { return term.isEmpty() || value != null && value.toLowerCase(Locale.ROOT).contains(term.toLowerCase(Locale.ROOT)); }
+    private String[] splitName(String value) {
+        String name = value == null ? "" : value.trim(); int space = name.indexOf(' ');
+        return space < 0 ? new String[]{name, ""} : new String[]{name.substring(0, space), name.substring(space + 1).trim()};
+    }
+    private String clientKey(Appointment a) {
+        if (a.getClientSubject() != null && !a.getClientSubject().isBlank()) return "subject:" + a.getClientSubject();
+        if (a.getClientEmail() != null && !a.getClientEmail().isBlank()) return "email:" + a.getClientEmail().toLowerCase(Locale.ROOT);
+        if (a.getClientPhone() != null && !a.getClientPhone().isBlank()) return "phone:" + a.getClientPhone();
+        return "name:" + normalized(a.getClientName()).toLowerCase(Locale.ROOT);
+    }
+
+    public Page<AdminTimeslotDto> timeslots(String status, int page, int size) {
+        Timeslot.TimeslotStatus parsedStatus = parseTimeslotStatus(status);
+        return timeslotRepository.findByStatusOrderByStartDateTimeAsc(parsedStatus, pageable(page, size))
+                .map(this::toAdminDto);
+    }
+
+    public List<AdminTherapistOptionDto> eligibleTherapists(
+            List<String> serviceCodes, LocalDateTime start, LocalDateTime end) {
+        validateAppointmentWindow(start, end);
+        List<String> normalizedCodes = normalizeServiceCodes(serviceCodes);
+        List<Timeslot> availability = timeslotRepository.findMatchingApprovedAvailability(normalizedCodes, start, end);
+        Map<String, Therapist> therapists = new LinkedHashMap<>();
+        for (Timeslot slot : availability) {
+            Therapist therapist = slot.getTherapist();
+            if (therapist == null || therapist.getSubject() == null || therapist.getSubject().isBlank()) continue;
+            if (!hasConflict(therapist.getSubject(), start, end)) therapists.putIfAbsent(therapist.getSubject(), therapist);
+        }
+        return therapists.values().stream()
+                .map(therapist -> new AdminTherapistOptionDto(therapist.getSubject(), therapistName(therapist)))
+                .toList();
+    }
+
+    public AdminAppointmentDto assignRequestedAppointment(String id, String therapistSubject) {
+        Appointment appointment = findAppointment(id);
+        if (appointment.getStatus() != Appointment.AppointmentStatus.REQUESTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only requested appointments can be assigned");
+        }
+        Therapist therapist = requireEligibleTherapist(
+                therapistSubject, appointment.getRequestedServiceCodes(), appointment.getStartDateTime(), appointment.getEndDateTime());
+        appointment.setAssignedTherapist(therapist);
+        appointment.setStatus(Appointment.AppointmentStatus.ACCEPTED);
+        return toAdminDto(appointmentsRepository.save(appointment));
+    }
+
+    public AdminAppointmentDto createAdminAppointment(CreateAppointmentDto request) {
+        validateAppointmentWindow(request.startDateTime(), request.endDateTime());
+        if (request.source() == Appointment.AppointmentSource.ONLINE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Admin-created appointments must be walk-in or phone-in");
+        }
+        List<String> serviceCodes = normalizeServiceCodes(request.requestedServiceCodes());
+        Therapist therapist = requireEligibleTherapist(
+                request.therapistSubject(), serviceCodes, request.startDateTime(), request.endDateTime());
+        Appointment appointment = new Appointment();
+        appointment.setClientName(request.clientName().trim());
+        appointment.setClientEmail(blankToNull(request.clientEmail()));
+        appointment.setClientPhone(blankToNull(request.clientPhone()));
+        appointment.setRequestedServiceCodes(serviceCodes);
+        appointment.setStartDateTime(request.startDateTime());
+        appointment.setEndDateTime(request.endDateTime());
+        appointment.setAssignedTherapist(therapist);
+        appointment.setComments(blankToNull(request.comments()));
+        appointment.setSource(request.source());
+        appointment.setStatus(Appointment.AppointmentStatus.ACCEPTED);
+        return toAdminDto(appointmentsRepository.save(appointment));
+    }
+
+    public AdminAppointmentDto createClientRequest(ClientAppointmentRequestDto request, Jwt jwt) {
+        validateAppointmentWindow(request.startDateTime(), request.endDateTime());
+        Appointment appointment = new Appointment();
+        appointment.setClientSubject(jwt.getSubject());
+        appointment.setClientName(clientName(jwt));
+        appointment.setClientEmail(jwt.getClaimAsString("email"));
+        appointment.setClientPhone(jwt.getClaimAsString("phone_number"));
+        appointment.setRequestedServiceCodes(normalizeServiceCodes(request.requestedServiceCodes()));
+        appointment.setStartDateTime(request.startDateTime());
+        appointment.setEndDateTime(request.endDateTime());
+        appointment.setComments(blankToNull(request.comments()));
+        appointment.setSource(Appointment.AppointmentSource.ONLINE);
+        appointment.setStatus(Appointment.AppointmentStatus.REQUESTED);
+        return toAdminDto(appointmentsRepository.save(appointment));
+    }
+
+    public AdminAppointmentDto updateAppointmentStatus(String id, String status) {
+        Appointment appointment = findAppointment(id);
+        if (appointment.getStatus() != Appointment.AppointmentStatus.ACCEPTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only accepted appointments can be completed or marked unattended");
+        }
+        Appointment.AppointmentStatus newStatus = parseAppointmentStatus(status);
+        if (newStatus != Appointment.AppointmentStatus.COMPLETED && newStatus != Appointment.AppointmentStatus.UNATTENDED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status must be COMPLETED or UNATTENDED");
+        }
+        appointment.setStatus(newStatus);
+        return toAdminDto(appointmentsRepository.save(appointment));
+    }
+
+    public AdminTimeslotDto decideTimeslot(String id, String decision) {
+        ObjectId objectId = parseId(id);
+        Timeslot timeslot = timeslotRepository.findById(objectId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Timeslot not found"));
+        if (timeslot.getStatus() != Timeslot.TimeslotStatus.PROPOSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only proposed timeslots can be reviewed");
+        }
+        Timeslot.TimeslotStatus newStatus = parseTimeslotStatus(decision);
+        if (newStatus != Timeslot.TimeslotStatus.ACCEPTED && newStatus != Timeslot.TimeslotStatus.REJECTED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Decision must be ACCEPTED or REJECTED");
+        }
+        timeslot.setStatus(newStatus);
+        return toAdminDto(timeslotRepository.save(timeslot));
+    }
+
+    public AdminTimeslotDto updateProposedTimeslot(String id, UpdateAdminTimeslotDto changes) {
+        ObjectId objectId = parseId(id);
+        Timeslot timeslot = timeslotRepository.findById(objectId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Timeslot not found"));
+        if (timeslot.getStatus() != Timeslot.TimeslotStatus.PROPOSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only proposed timeslots can be updated");
+        }
+        validateAppointmentWindow(changes.startDateTime(), changes.endDateTime());
+        List<String> serviceCodes = normalizeServiceCodes(changes.serviceCodes());
+        List<ServiceType> services = applicationDataService.getServiceTypes().stream()
+                .filter(service -> serviceCodes.contains(service.getCode())).toList();
+        if (services.size() != serviceCodes.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service code");
+        }
+        timeslot.setStartDateTime(changes.startDateTime());
+        timeslot.setEndDateTime(changes.endDateTime());
+        timeslot.setServicesToProvide(services);
+        return toAdminDto(timeslotRepository.save(timeslot));
+    }
+
+    private Therapist requireEligibleTherapist(
+            String subject, List<String> serviceCodes, LocalDateTime start, LocalDateTime end) {
+        if (subject == null || subject.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A therapist must be selected");
+        }
+        List<AdminTherapistOptionDto> eligible = eligibleTherapists(serviceCodes, start, end);
+        if (eligible.stream().noneMatch(option -> option.subject().equals(subject))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Selected therapist lacks approved availability for every requested service or has a conflicting appointment");
+        }
+        return therapistRepository.findBySubject(subject)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Therapist not found"));
+    }
+
+    private boolean hasConflict(String therapistSubject, LocalDateTime start, LocalDateTime end) {
+        return !appointmentsRepository.findOverlappingAcceptedAppointments(therapistSubject, start, end).isEmpty();
+    }
+
+    private Appointment findAppointment(String id) {
+        return appointmentsRepository.findById(parseId(id))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
+    }
+
+    private ObjectId parseId(String id) {
+        try {
+            return new ObjectId(id);
+        } catch (RuntimeException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
+        }
+    }
+
+    private PageRequest pageable(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), Math.max(1, Math.min(size, 100)),
+                Sort.by(Sort.Direction.ASC, "startDateTime")
+                        .and(Sort.by(Sort.Direction.ASC, "id")));
+    }
+
+    private Appointment.AppointmentStatus parseAppointmentStatus(String value) {
+        try {
+            return Appointment.AppointmentStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (RuntimeException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid appointment status");
+        }
+    }
+
+    private Timeslot.TimeslotStatus parseTimeslotStatus(String value) {
+        try {
+            return Timeslot.TimeslotStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (RuntimeException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid timeslot status");
+        }
+    }
+
+    private List<String> normalizeServiceCodes(List<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one service is required");
+        }
+        List<String> normalized = codes.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(code -> !code.isBlank())
+                .distinct()
+                .toList();
+        if (normalized.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one service is required");
+        return normalized;
+    }
+
+    private void validateAppointmentWindow(LocalDateTime start, LocalDateTime end) {
+        if (start == null || end == null || !end.isAfter(start)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after start time");
+        }
+    }
+
+    private AdminAppointmentDto toAdminDto(Appointment appointment) {
+        Therapist therapist = appointment.getAssignedTherapist();
+        return new AdminAppointmentDto(
+                appointment.getId() == null ? null : appointment.getId().toHexString(),
+                appointment.getClientName(), appointment.getClientEmail(), appointment.getClientPhone(),
+                appointment.getRequestedServiceCodes() == null ? List.of() : appointment.getRequestedServiceCodes(),
+                appointment.getStartDateTime(), appointment.getEndDateTime(),
+                therapist == null ? null : therapist.getSubject(), therapist == null ? null : therapistName(therapist),
+                appointment.getComments(), appointment.getSource() == null ? null : appointment.getSource().name(),
+                appointment.getStatus() == null ? null : appointment.getStatus().name());
+    }
+
+    private AdminTimeslotDto toAdminDto(Timeslot timeslot) {
+        Therapist therapist = timeslot.getTherapist();
+        List<String> serviceCodes = timeslot.getServicesToProvide() == null ? List.of()
+                : timeslot.getServicesToProvide().stream().map(service -> service.getCode()).filter(Objects::nonNull).toList();
+        return new AdminTimeslotDto(
+                timeslot.getId() == null ? null : timeslot.getId().toHexString(),
+                therapist == null ? null : therapist.getSubject(), therapist == null ? null : therapistName(therapist),
+                serviceCodes, timeslot.getStartDateTime(), timeslot.getEndDateTime(),
+                timeslot.getStatus() == null ? null : timeslot.getStatus().name());
+    }
+
+    private String therapistName(Therapist therapist) {
+        return ((therapist.getFirstName() == null ? "" : therapist.getFirstName().trim()) + " "
+                + (therapist.getLastName() == null ? "" : therapist.getLastName().trim())).trim();
+    }
+
+    private String clientName(Jwt jwt) {
+        String name = jwt.getClaimAsString("name");
+        if (name != null && !name.isBlank()) return name;
+        return ((jwt.getClaimAsString("given_name") == null ? "" : jwt.getClaimAsString("given_name")) + " "
+                + (jwt.getClaimAsString("family_name") == null ? "" : jwt.getClaimAsString("family_name"))).trim();
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

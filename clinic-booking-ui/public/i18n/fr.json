@@ -52,7 +52,7 @@
     "backToTop": "Retour en haut",
     "motto": "Des soins à votre rythme."
   },
-  "services": {
+  "serviceTypes": {
     "BUCCAL_MASSAGE": "Massage buccal",
     "LYMPHATIC_DRAINAGE": "Drainage lymphatique",
     "SPORTS_MASSAGE": "Massage sportif",
@@ -276,7 +276,128 @@
   "admin": {
     "dashboard": {
       "title": "Tableau de bord administrateur",
-      "documentTitle": "Administration | Réservation clinique"
+      "documentTitle": "Administration | Réservation clinique",
+      "eyebrow": "Opérations de la clinique",
+      "intro": "Traitez les demandes, gérez les disponibilités et planifiez les rendez-vous."
+    },
+    "sections": {
+      "appointments": "Rendez-vous",
+      "timeslots": "Disponibilités des thérapeutes",
+      "clients": "Clients",
+      "create": "Créer un rendez-vous"
+    },
+    "loading": "Chargement des dossiers…",
+    "loadingTherapists": "Recherche de thérapeutes correspondants…",
+    "pagination": {
+      "rows": "Lignes par page",
+      "summary": "Affichage de {{start}} à {{end}} sur {{total}}",
+      "page": "Page {{current}} sur {{total}}",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "appointments": {
+      "title": "File des rendez-vous",
+      "help": "Attribuez les demandes ou consignez le résultat des rendez-vous acceptés.",
+      "filterStatus": "Afficher le statut",
+      "client": "Client",
+      "unknownClient": "Renseignements du client indisponibles",
+      "therapies": "Soins demandés",
+      "dateTime": "Date et heure",
+      "therapist": "Thérapeute",
+      "source": "Origine",
+      "status": "Statut",
+      "actions": "Actions",
+      "empty": "Aucun rendez-vous trouvé pour ce statut.",
+      "findTherapist": "Trouver des thérapeutes correspondants",
+      "chooseTherapist": "Choisir un thérapeute",
+      "assignAccept": "Attribuer et accepter",
+      "noTherapist": "Aucun thérapeute n’a les compétences et les disponibilités approuvées pour cette heure.",
+      "markCompleted": "Marquer comme terminé",
+      "markUnattended": "Marquer comme non honoré"
+    },
+    "clients": {
+      "title": "Clients sans rendez-vous et par téléphone",
+      "help": "Recherchez les coordonnées des clients ayant réservé par téléphone ou en personne.",
+      "searchLabel": "Rechercher des clients",
+      "searchPlaceholder": "Nom, téléphone ou courriel",
+      "search": "Rechercher",
+      "empty": "Aucun client trouvé."
+    },
+    "timeslots": {
+      "title": "Examen des disponibilités",
+      "help": "Approuvez les créneaux soumis pour les rendre disponibles lors de l’attribution des rendez-vous.",
+      "filterStatus": "Afficher le statut",
+      "therapist": "Thérapeute",
+      "unknownTherapist": "Renseignements du thérapeute indisponibles",
+      "therapies": "Soins proposés",
+      "dateTime": "Date et heure",
+      "status": "Statut",
+      "actions": "Actions",
+      "empty": "Aucun créneau trouvé pour ce statut.",
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "openDetails": "Sélectionner pour examiner",
+      "dialogEyebrow": "Demande de disponibilité",
+      "start": "Heure de début",
+      "end": "Heure de fin",
+      "update": "Enregistrer les modifications",
+      "close": "Fermer"
+    },
+    "create": {
+      "title": "Planifier un rendez-vous sans réservation en ligne",
+      "help": "Choisissez les soins et l’heure pour trouver les thérapeutes qualifiés avec des disponibilités approuvées.",
+      "firstName": "Prénom",
+      "lastName": "Nom de famille",
+      "clientEmail": "Courriel",
+      "clientPhone": "Téléphone",
+      "phoneFormat": "Saisissez un numéro à 10 chiffres : (NPA) NXX-XXXX.",
+      "therapies": "Soins demandés",
+      "start": "Heure de début",
+      "end": "Heure de fin",
+      "source": "Comment le client a-t-il contacté la clinique?",
+      "notes": "Notes",
+      "findTherapists": "Trouver des thérapeutes disponibles",
+      "chooseTherapist": "Attribuer un thérapeute",
+      "therapistHelp": "Choisissez les soins et l’heure du rendez-vous, puis vérifiez les disponibilités.",
+      "submit": "Créer le rendez-vous"
+    },
+    "status": {
+      "REQUESTED": "Demandé",
+      "ACCEPTED": "Accepté",
+      "REJECTED": "Refusé",
+      "CANCELLED": "Annulé",
+      "COMPLETED": "Terminé",
+      "UNATTENDED": "Non honoré"
+    },
+    "timeslotStatus": {
+      "PROPOSED": "En attente d’examen",
+      "ACCEPTED": "Approuvé",
+      "REJECTED": "Refusé"
+    },
+    "source": {
+      "ONLINE": "Demande en ligne",
+      "WALK_IN": "Sans rendez-vous",
+      "PHONE_IN": "Par téléphone"
+    },
+    "messages": {
+      "appointmentAccepted": "Thérapeute attribué et rendez-vous accepté.",
+      "appointmentCompleted": "Rendez-vous marqué comme terminé.",
+      "appointmentUnattended": "Rendez-vous marqué comme non honoré.",
+      "timeslotApproved": "Créneau approuvé.",
+      "timeslotRejected": "Créneau refusé.",
+      "timeslotUpdated": "Disponibilité mise à jour.",
+      "walkInCreated": "Rendez-vous créé et thérapeute attribué."
+    },
+    "errors": {
+      "loadAppointments": "Impossible de charger les rendez-vous. Réessayez.",
+      "loadTimeslots": "Impossible de charger les disponibilités. Réessayez.",
+      "loadClients": "Impossible de charger les clients. Réessayez.",
+      "findTherapists": "Impossible de trouver des thérapeutes correspondants. Vérifiez l’heure et les soins demandés.",
+      "assignAppointment": "Impossible d’attribuer ce thérapeute. Le rendez-vous ou la disponibilité a peut-être changé.",
+      "updateAppointment": "Impossible de modifier le statut du rendez-vous.",
+      "decideTimeslot": "Impossible de modifier la décision concernant ce créneau.",
+      "updateTimeslot": "Impossible de modifier cette disponibilité. Vérifiez les renseignements et réessayez.",
+      "createAppointment": "Impossible de créer le rendez-vous. Vérifiez que le thérapeute est toujours disponible."
     }
   },
   "manager": {

@@ -75,8 +75,8 @@
           <div><dt>{{ 'calendar.time' | translate }}</dt><dd>{{ slot.startDateTime | date:'shortTime':undefined:locale }} – {{ slot.endDateTime | date:'shortTime':undefined:locale }}</dd></div>
           <div><dt>{{ 'calendar.serviceTypes' | translate }}</dt>
             <dd>
-              @for (service of slot.servicesToProvide; track service.id) {
-                <span class="service-type-chip">{{ 'serviceTypes.' + service | translate }}</span>
+              @for (service of slot.servicesToProvide; track serviceCode(service)) {
+                <span class="service-type-chip">{{ ('serviceTypes.' + serviceCode(service)) | translate }}</span>
               }
             </dd>
           </div>
@@ -93,7 +93,7 @@
           <fieldset class="edit-serviceTypes">
             <legend>{{ 'calendar.serviceTypes' | translate }}</legend>
             @for (service of editableServices(); track service.id) {
-              <button type="button" class="service-option" [class.selected]="editModel().servicesToProvide.some(selected => selected.id === service.id)" [attr.aria-pressed]="editModel().servicesToProvide.some(selected => selected.id === service.id)" (click)="toggleEditService(service)">{{ ('serviceTypes.' + service.id) | translate }}</button>
+              <button type="button" class="service-option" [class.selected]="editModel().servicesToProvide.some(selected => serviceCode(selected) === service.id)" [attr.aria-pressed]="editModel().servicesToProvide.some(selected => serviceCode(selected) === service.id)" (click)="toggleEditService(service)"><span class="service-check" aria-hidden="true">{{ editModel().servicesToProvide.some(selected => serviceCode(selected) === service.id) ? '✓' : '+' }}</span>{{ ('serviceTypes.' + service.id) | translate }}</button>
             }
           </fieldset>
           <div class="dialog-actions">

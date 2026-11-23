@@ -276,7 +276,128 @@
   "admin": {
     "dashboard": {
       "title": "Admin Dashboard",
-      "documentTitle": "Admin dashboard | Clinic Booking"
+      "documentTitle": "Admin dashboard | Clinic Booking",
+      "eyebrow": "Clinic operations",
+      "intro": "Review booking requests, manage therapist availability, and schedule visits."
+    },
+    "sections": {
+      "appointments": "Appointments",
+      "timeslots": "Therapist availability",
+      "clients": "Clients",
+      "create": "Create appointment"
+    },
+    "loading": "Loading records…",
+    "loadingTherapists": "Checking matching therapists…",
+    "pagination": {
+      "rows": "Rows per page",
+      "summary": "Showing {{start}}–{{end}} of {{total}}",
+      "page": "Page {{current}} of {{total}}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "appointments": {
+      "title": "Appointment queue",
+      "help": "Assign requested bookings or record the outcome of accepted visits.",
+      "filterStatus": "Show status",
+      "client": "Client",
+      "unknownClient": "Client details unavailable",
+      "therapies": "Requested therapies",
+      "dateTime": "Date and time",
+      "therapist": "Therapist",
+      "source": "Source",
+      "status": "Status",
+      "actions": "Actions",
+      "empty": "No appointments found for this status.",
+      "findTherapist": "Find matching therapists",
+      "chooseTherapist": "Choose therapist",
+      "assignAccept": "Assign and accept",
+      "noTherapist": "No therapist has matching approved availability for this time.",
+      "markCompleted": "Mark completed",
+      "markUnattended": "Mark unattended"
+    },
+    "clients": {
+      "title": "Walk-in and phone-in clients",
+      "help": "Search contact details from clients who booked by phone or in person.",
+      "searchLabel": "Search clients",
+      "searchPlaceholder": "Name, phone, or email",
+      "search": "Search",
+      "empty": "No walk-in or phone-in clients found."
+    },
+    "timeslots": {
+      "title": "Therapist availability review",
+      "help": "Approve submitted timeslots so they can be used for appointment matching.",
+      "filterStatus": "Show status",
+      "therapist": "Therapist",
+      "unknownTherapist": "Therapist details unavailable",
+      "therapies": "Therapies offered",
+      "dateTime": "Date and time",
+      "status": "Status",
+      "actions": "Actions",
+      "empty": "No timeslots found for this status.",
+      "approve": "Approve",
+      "reject": "Deny",
+      "openDetails": "Select to review",
+      "dialogEyebrow": "Availability request",
+      "start": "Start time",
+      "end": "End time",
+      "update": "Save update",
+      "close": "Close"
+    },
+    "create": {
+      "title": "Schedule a walk-in or phone-in appointment",
+      "help": "Choose requested services and a time to see therapists with matching skills and approved availability.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "clientEmail": "Email",
+      "clientPhone": "Phone",
+      "phoneFormat": "Enter a 10-digit number: (NPA) NXX-XXXX.",
+      "therapies": "Therapies requested",
+      "start": "Start time",
+      "end": "End time",
+      "source": "How did the client contact the clinic?",
+      "notes": "Notes",
+      "findTherapists": "Find available therapists",
+      "chooseTherapist": "Assign therapist",
+      "therapistHelp": "Select services and appointment times, then check therapist availability.",
+      "submit": "Create appointment"
+    },
+    "status": {
+      "REQUESTED": "Requested",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled",
+      "COMPLETED": "Completed",
+      "UNATTENDED": "Unattended"
+    },
+    "timeslotStatus": {
+      "PROPOSED": "Awaiting review",
+      "ACCEPTED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "source": {
+      "ONLINE": "Online request",
+      "WALK_IN": "Walk-in",
+      "PHONE_IN": "Phone-in"
+    },
+    "messages": {
+      "appointmentAccepted": "Therapist assigned and appointment accepted.",
+      "appointmentCompleted": "Appointment marked completed.",
+      "appointmentUnattended": "Appointment marked unattended.",
+      "timeslotApproved": "Timeslot approved.",
+      "timeslotRejected": "Timeslot rejected.",
+      "timeslotUpdated": "Availability updated.",
+      "walkInCreated": "Appointment created and therapist assigned."
+    },
+    "errors": {
+      "loadAppointments": "Could not load appointments. Please try again.",
+      "loadTimeslots": "Could not load therapist availability. Please try again.",
+      "loadClients": "Could not load clients. Please try again.",
+      "findTherapists": "Could not find matching therapists. Check the time and requested services.",
+      "assignAppointment": "Could not assign this therapist. The appointment or availability may have changed.",
+      "updateAppointment": "Could not update the appointment status.",
+      "decideTimeslot": "Could not update the timeslot decision.",
+      "updateTimeslot": "Could not update this availability. Check the details and try again.",
+      "createAppointment": "Could not create the appointment. Confirm the therapist is still available."
     }
   },
   "manager": {

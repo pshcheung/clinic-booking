@@ -1,11 +1,12 @@
 package com.p2ka.clinic_booking.repository;
 
 import com.p2ka.clinic_booking.model.Appointment;
+import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
 
-public interface BookingRepository extends MongoRepository<Appointment, Integer> {
+public interface BookingRepository extends MongoRepository<Appointment, ObjectId> {
 /*    List<Appointment> findByEmail(String email);
 
     List<Appointment> findBySlot(String slot);

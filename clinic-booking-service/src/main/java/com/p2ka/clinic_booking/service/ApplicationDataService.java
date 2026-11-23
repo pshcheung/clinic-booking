@@ -5,6 +5,7 @@ import com.p2ka.clinic_booking.dto.ApplicationData;
 import com.p2ka.clinic_booking.dto.ServiceTypeDto;
 import com.p2ka.clinic_booking.repository.ServiceRepository;
 import com.p2ka.clinic_booking.model.ServiceType;
+import lombok.Getter;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,6 +15,7 @@ public class ApplicationDataService {
     private final ApplicationConfig applicationConfig;
     private final ServiceRepository serviceRepository;
 
+    @Getter
     private final List<ServiceType> serviceTypes = List.of(
             new ServiceType("BUCCAL_MASSAGE", "Buccal Massage", "Perform Buccal Massage", 15, "CR1", "TR1"),
             new ServiceType("LYMPHATIC_DRAINAGE", "Lymphatic Massage", "Perform Lymphatic Massage", 15, "CR2", "TR2"),

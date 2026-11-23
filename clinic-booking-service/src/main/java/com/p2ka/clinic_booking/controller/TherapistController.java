@@ -133,7 +133,7 @@ public class TherapistController {
     @CrossOrigin(origins = "http://localhost:4200")
     @PreAuthorize("hasAnyRole('ROLE_clinic_therapist_role', 'ROLE_clinic_manager_role', 'ROLE_clinic_admin_role')")
     public ResponseEntity<Timeslot> updateTimeslot(@PathVariable String id,
-                                                   @RequestBody Timeslot changes,
+                                                   @RequestBody TimeslotDto changes,
                                                    @AuthenticationPrincipal Jwt jwtToken) {
         return ResponseEntity.ok(therapistService.updatePendingTimeslot(id, changes, jwtToken));
     }

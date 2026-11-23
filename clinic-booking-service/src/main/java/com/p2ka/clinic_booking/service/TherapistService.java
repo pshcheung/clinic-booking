@@ -4,6 +4,7 @@ import com.p2ka.clinic_booking.dto.TimeslotDto;
 import com.p2ka.clinic_booking.dto.LookupPeriodParameter;
 import com.p2ka.clinic_booking.mapper.TimeslotMapper;
 import com.p2ka.clinic_booking.mapper.TherapistMapper;
+import com.p2ka.clinic_booking.model.ServiceType;
 import com.p2ka.clinic_booking.model.Therapist;
 import com.p2ka.clinic_booking.model.Timeslot;
 import com.p2ka.clinic_booking.model.Appointment;
@@ -17,12 +18,14 @@ import org.springframework.web.server.ResponseStatusException;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.ArrayList;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.stream.Collectors;
 
 @Service
 public class TherapistService {
@@ -38,6 +41,8 @@ public class TherapistService {
     private TimeslotMapper timeslotMapper;
     @Autowired
     private AppointmentService appointmentService;
+    @Autowired
+    private ApplicationDataService applicationDataService;
 
     public List<TimeslotDto> getTimeslots(Jwt jwtToken, LookupPeriodParameter period) {
         List<Timeslot> timeslots = period == null || period.startDate() == null || period.endDate() == null
@@ -93,7 +98,7 @@ public class TherapistService {
         timeSlotRepository.saveAll(slots);
     }
 
-    public Timeslot updatePendingTimeslot(String id, Timeslot changes, Jwt jwtToken) {
+    public Timeslot updatePendingTimeslot(String id, TimeslotDto changes, Jwt jwtToken) {
         ObjectId objectId;
         try {
             objectId = new ObjectId(id);
@@ -105,13 +110,17 @@ public class TherapistService {
         if (existing.getStatus() != Timeslot.TimeslotStatus.PROPOSED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending timeslots can be updated");
         }
-        if (changes.getStartDateTime() == null || changes.getEndDateTime() == null ||
-                !changes.getEndDateTime().isAfter(changes.getStartDateTime())) {
+        if (changes.startDateTime() == null || changes.endDateTime() == null ||
+                !changes.endDateTime().isAfter(changes.startDateTime())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after start time");
         }
-        existing.setStartDateTime(changes.getStartDateTime());
-        existing.setEndDateTime(changes.getEndDateTime());
-        existing.setServicesToProvide(changes.getServicesToProvide());
+        existing.setStartDateTime(changes.startDateTime());
+        existing.setEndDateTime(changes.endDateTime());
+        List<String> serviceTypeCodes = Arrays.asList(changes.servicesToProvide());
+        List<ServiceType> serviceTypes = applicationDataService.getServiceTypes().stream()
+                .filter(obj -> serviceTypeCodes.contains(obj.getCode()))
+                .collect(Collectors.toList());
+        existing.setServicesToProvide(serviceTypes);
         return timeSlotRepository.save(existing);
     }
 
