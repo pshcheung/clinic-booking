@@ -18,7 +18,8 @@ import java.util.List;
 public class Appointment extends BaseEntity {
     private LocalDateTime startDateTime;
     private LocalDateTime endDateTime;
-    private Therapist assignedTherapist;
+    private Therapist therapist;  // Requested or assigned
+    private Client requestedBy;
     private String clientSubject;
     private String clientName;
     private String clientEmail;

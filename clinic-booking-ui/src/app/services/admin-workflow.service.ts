@@ -4,8 +4,8 @@ import {Observable} from 'rxjs';
 import {environment} from '../../environments/environment';
 import {
   AdminAppointment,
-  AdminClient,
-  AdminTimeslot,
+  ClientAdminView,
+  TimeslotAdminView,
   CreateAppointmentRequest,
   PagedResult,
   TherapistOption,
@@ -25,19 +25,19 @@ export class AdminWorkflowService {
     });
   }
 
-  getTimeslots(status: string, page: number, size: number): Observable<PagedResult<AdminTimeslot>> {
-    return this.http.get<PagedResult<AdminTimeslot>>(`${this.baseUrl}/timeslots`, {
+  getTimeslots(status: string, page: number, size: number): Observable<PagedResult<TimeslotAdminView>> {
+    return this.http.get<PagedResult<TimeslotAdminView>>(`${this.baseUrl}/timeslots`, {
       params: {status, page, size},
     });
   }
 
-  searchClients(firstName: string, lastName: string, phone: string, page: number, size: number): Observable<PagedResult<AdminClient>> {
-    return this.http.get<PagedResult<AdminClient>>(`${this.baseUrl}/clients`, {
+  searchClients(firstName: string, lastName: string, phone: string, page: number, size: number): Observable<PagedResult<ClientAdminView>> {
+    return this.http.get<PagedResult<ClientAdminView>>(`${this.baseUrl}/clients`, {
       params: {firstName, lastName, phone, page, size},
     });
   }
 
-  getClientAppointments(client: AdminClient, period: 'FUTURE' | 'PAST', page: number, size: number): Observable<PagedResult<AdminAppointment>> {
+  getClientAppointments(client: ClientAdminView, period: 'FUTURE' | 'PAST', page: number, size: number): Observable<PagedResult<AdminAppointment>> {
     return this.http.get<PagedResult<AdminAppointment>>(`${this.baseUrl}/clients/appointments`, {
       params: {email: client.emailAddress ?? '', phone: client.phoneAddress ?? '', name: `${client.firstName} ${client.lastName}`.trim(), period, page, size},
     });
@@ -63,11 +63,11 @@ export class AdminWorkflowService {
     return this.http.put<AdminAppointment>(`${this.baseUrl}/appointments/${id}/status`, {status});
   }
 
-  decideTimeslot(id: string, decision: 'ACCEPTED' | 'REJECTED'): Observable<AdminTimeslot> {
-    return this.http.put<AdminTimeslot>(`${this.baseUrl}/timeslots/${id}/decision`, {decision});
+  decideTimeslot(id: string, decision: 'ACCEPTED' | 'REJECTED'): Observable<TimeslotAdminView> {
+    return this.http.put<TimeslotAdminView>(`${this.baseUrl}/timeslots/${id}/decision`, {decision});
   }
 
-  updateTimeslot(id: string, changes: UpdateAdminTimeslotRequest): Observable<AdminTimeslot> {
-    return this.http.put<AdminTimeslot>(`${this.baseUrl}/timeslots/${id}`, changes);
+  updateTimeslot(id: string, changes: UpdateAdminTimeslotRequest): Observable<TimeslotAdminView> {
+    return this.http.put<TimeslotAdminView>(`${this.baseUrl}/timeslots/${id}`, changes);
   }
 }

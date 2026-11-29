@@ -13,8 +13,8 @@
       <a routerLink="/" fragment="how-it-works" class="nav-link">{{ 'header.howItWorks' | translate }}</a>
       <a routerLink="/manager" class="nav-link" *kaHasRoles="['clinic_manager_role']; resource:'clinic-one-client' checkRealm:true">{{ 'header.manager' | translate }}</a>
       <a routerLink="/admin" class="nav-link" *kaHasRoles="['clinic_admin_role']; resource:'clinic-one-client' checkRealm:true">{{ 'header.admin' | translate }}</a>
-      <a routerLink="/therapist" class="nav-link" *kaHasRoles="['clinic_manager_role', 'clinic_therapist_role']; resource:'clinic-one-client' checkRealm:true">{{ 'header.therapist' | translate }}</a>
-      <a routerLink="/client" class="nav-link" *kaHasRoles="['clinic_admin_role', 'clinic_manager_role', 'clinic_therapist_role', 'clinic_client_role']; resource:'clinic-one-client' checkRealm:true">{{ 'header.myCare' | translate }}</a>
+      <a routerLink="/therapist" class="nav-link" *kaHasRoles="['clinic_therapist_role']; resource:'clinic-one-client' checkRealm:true">{{ 'header.therapist' | translate }}</a>
+      <a routerLink="/client" class="nav-link" *kaHasRoles="['clinic_client_role']; resource:'clinic-one-client' checkRealm:true">{{ 'header.client' | translate }}</a>
       <div class="language-switch" role="group" [attr.aria-label]="'header.language' | translate">
         <button type="button" [class.active]="languageService.currentLanguage() === 'en'" [attr.aria-pressed]="languageService.currentLanguage() === 'en'" [attr.aria-label]="'header.english' | translate" (click)="setLanguage('en')">EN</button>
         <button type="button" [class.active]="languageService.currentLanguage() === 'fr'" [attr.aria-pressed]="languageService.currentLanguage() === 'fr'" [attr.aria-label]="'header.french' | translate" (click)="setLanguage('fr')">FR</button>

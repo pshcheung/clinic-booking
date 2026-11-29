@@ -14,9 +14,9 @@ public interface TherapistMapper {
     @Mapping(target = "emailAddress", expression = "java(getEmail(jwtToken))")
     @Mapping(target = "firstName", expression = "java(getGivenName(jwtToken))")
     @Mapping(target = "lastName", expression = "java(getFamilyName(jwtToken))")
-    @Mapping(target = "contactPhoneNumber", ignore = true)
-    @Mapping(target = "gender", ignore = true)
-    @Mapping(target = "age", ignore = true)
+    @Mapping(target = "contactPhoneNumber", expression = "java(getPhoneNumber(jwtToken))")
+    @Mapping(target = "gender", expression = "java(getGender(jwtToken))")
+    @Mapping(target = "birthDate", ignore = true)
     @Mapping(target = "addressLine1", ignore = true)
     @Mapping(target = "addressLine2", ignore = true)
     @Mapping(target = "city", ignore = true)
@@ -45,6 +45,14 @@ public interface TherapistMapper {
     }
     default String getFamilyName(Jwt jwtToken) {
         return jwtToken.getClaimAsString("family_name");
+    }
+
+    default String getPhoneNumber(Jwt jwtToken) {
+        return jwtToken.getClaimAsString("phone_number");
+    }
+
+    default String getGender(Jwt jwtToken) {
+        return jwtToken.getClaimAsString("gender");
     }
 
     // Map User to UserDTO

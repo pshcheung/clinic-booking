@@ -5,7 +5,7 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LanguageService} from '../../../services/language.service';
 import {AdminWorkflowService} from '../../../services/admin-workflow.service';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
-import {AdminAppointment, AdminClient, AdminTimeslot, CreateAppointmentRequest, PagedResult, TherapistOption} from '../../../models/admin-workflow';
+import {AdminAppointment, ClientAdminView, TimeslotAdminView, CreateAppointmentRequest, PagedResult, TherapistOption} from '../../../models/admin-workflow';
 
 @Component({
   standalone: true,
@@ -27,11 +27,11 @@ export class AdminDashboard implements OnInit {
   readonly appointmentStatus = signal('REQUESTED');
   readonly timeslotStatus = signal('PROPOSED');
   readonly appointmentsPage = signal<PagedResult<AdminAppointment> | null>(null);
-  readonly timeslotsPage = signal<PagedResult<AdminTimeslot> | null>(null);
-  readonly clientsPage = signal<PagedResult<AdminClient> | null>(null);
+  readonly timeslotsPage = signal<PagedResult<TimeslotAdminView> | null>(null);
+  readonly clientsPage = signal<PagedResult<ClientAdminView> | null>(null);
   readonly clientSearch = signal({firstName: '', lastName: '', phone: ''});
   readonly clientSearchInput = signal({firstName: '', lastName: '', phone: ''});
-  readonly selectedClient = signal<AdminClient | null>(null);
+  readonly selectedClient = signal<ClientAdminView | null>(null);
   readonly clientAppointmentsPage = signal<PagedResult<AdminAppointment> | null>(null);
   readonly clientAppointmentPeriod = signal<'FUTURE' | 'PAST'>('FUTURE');
   readonly pageSize = signal(25);
@@ -46,7 +46,7 @@ export class AdminDashboard implements OnInit {
   readonly lookingForWalkInTherapists = signal(false);
   readonly walkInTherapistOptions = signal<TherapistOption[]>([]);
   readonly walkInSelectedTherapist = signal('');
-  readonly selectedTimeslot = signal<AdminTimeslot | null>(null);
+  readonly selectedTimeslot = signal<TimeslotAdminView | null>(null);
   readonly timeslotEdit = signal({serviceCodes: [] as string[], startDateTime: '', endDateTime: ''});
 
   walkInForm: Omit<CreateAppointmentRequest, 'clientName'> & {firstName: string; lastName: string} = {
@@ -133,7 +133,7 @@ export class AdminDashboard implements OnInit {
     });
   }
 
-  selectClient(client: AdminClient): void {
+  selectClient(client: ClientAdminView): void {
     this.selectedClient.set(client);
     this.loadClientAppointments(0);
   }
@@ -261,7 +261,7 @@ export class AdminDashboard implements OnInit {
     });
   }
 
-  decideTimeslot(timeslot: AdminTimeslot, decision: 'ACCEPTED' | 'REJECTED'): void {
+  decideTimeslot(timeslot: TimeslotAdminView, decision: 'ACCEPTED' | 'REJECTED'): void {
     this.busyId.set(timeslot.id);
     this.error.set('');
     this.workflow.decideTimeslot(timeslot.id, decision).subscribe({
@@ -275,7 +275,7 @@ export class AdminDashboard implements OnInit {
     });
   }
 
-  openTimeslot(timeslot: AdminTimeslot): void {
+  openTimeslot(timeslot: TimeslotAdminView): void {
     this.selectedTimeslot.set(timeslot);
     this.error.set('');
     this.timeslotEdit.set({
@@ -355,6 +355,18 @@ export class AdminDashboard implements OnInit {
   canFindWalkInTherapists(): boolean {
     return !!this.walkInForm.startDateTime && !!this.walkInForm.endDateTime
       && this.walkInForm.requestedServiceCodes.length > 0;
+  }
+
+  updateWalkInStart(value: string): void {
+    this.walkInForm.startDateTime = value;
+    if (!value) return;
+    const [date, time = '00:00'] = value.split('T');
+    const [hour, minute] = time.split(':').map(Number);
+    const endDate = new Date(`${date}T12:00:00`);
+    if (hour > 23 || (hour === 23 && minute >= 30)) endDate.setDate(endDate.getDate() + 1);
+    const endDateString = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`;
+    const endTime = this.walkInForm.endDateTime.split('T')[1] || time;
+    this.walkInForm.endDateTime = `${endDateString}T${endTime}`;
   }
 
   submitWalkIn(): void {

@@ -8,6 +8,7 @@ public record ServiceTypeDto(
     String code,
     String name,
     String description,
+    int minimumDuration,
     String clientRateCode,
     String therapistRateCode) {
 }

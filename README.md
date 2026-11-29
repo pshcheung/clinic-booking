@@ -44,12 +44,26 @@ The root `pom.xml` is a Maven aggregator for `clinic-booking-service` and `clini
 The UI uses standalone Angular components and routes. Its main areas are:
 
 - **Home:** public landing page and entry point to sign-in.
-- **Therapist workspace:** calendar view, availability submission, and timeslot editing. Calendar requests are scoped to the currently visible six-week grid.
-- **Client workspace:** client dashboard shell. It currently requests example book data from a separate development endpoint at `http://localhost:8181/api/books`.
-- **Admin workspace:** admin dashboard shell.
+- **Client workspace (`/client`):** request a session by choosing services and a start time, optionally look up eligible therapists, review upcoming and past appointments, and manage a personal profile.
+- **Therapist workspace (`/therapist`):** view a calendar of availability and appointments, submit availability for services, and edit pending timeslots. Calendar requests are scoped to the currently visible six-week grid.
+- **Admin workspace (`/admin`):** process appointment requests, assign eligible therapists, update appointment outcomes, review or edit therapist-submitted timeslots, search clients and their appointment history, and create walk-in or phone-in appointments.
+- **Manager workspace (`/manager`):** includes the admin operations dashboard, plus business reports, employee and client directories, and employee application-access controls.
 - **Shared services:** Keycloak integration, language selection, application metadata and service types, and HTTP API clients.
 
 English and French translations live in `clinic-booking-ui/public/i18n/`. Angular obtains the API base URL from `clinic-booking-ui/src/environments/environment.ts` in development and `environment.prod.ts` in production. Keycloak's realm, client ID, and server URL are configured in `clinic-booking-ui/src/app/auth/keycloak.config.ts`.
+
+### User roles and capabilities
+
+The UI route guards and API method-security rules use Keycloak realm roles. Protected dashboard routes also require membership in the `clinic-one` organization.
+
+| Role | Application capabilities |
+| --- | --- |
+| `clinic_client_role` | Use the client dashboard to request appointments, optionally select an available therapist based on services and time, view appointment history, and update profile details. |
+| `clinic_therapist_role` | Use the therapist workspace to view their own appointments and availability, submit new timeslots, and edit pending timeslots. |
+| `clinic_admin_role` | Use the admin dashboard to manage appointment requests and timeslot reviews, search clients and appointment history, create walk-in or phone-in appointments, and mark accepted appointments completed or unattended. Admins can also access the client dashboard and therapist workspace. |
+| `clinic_manager_role` | Use all admin dashboard operations, plus view business reports for a selected date range (including CSV export), view employee and client personal/contact details, update employee profile/contact details, services, and experience, and enable or disable employee and client application access with a required comment. Managers can also access the therapist workspace. |
+
+Employee access controls apply to therapist employee records stored by the application. Managers can also control client account access. Each access change stores the manager's subject, timestamp, and required comment; when an account is disabled, the API rejects authenticated requests for that account. Managers and admins retain access to manage accounts.
 
 ### Spring Boot API
 
@@ -86,7 +100,15 @@ The main API runs under `clinic-booking-service` (port depends on the active Spr
 | `PUT /api/v1/admin/appointments/{id}/status` | Mark an accepted appointment completed or unattended. |
 | `GET /api/v1/admin/timeslots?status=PROPOSED&page=0&size=25` | Page through submitted timeslots by review status. |
 | `PUT /api/v1/admin/timeslots/{id}/decision` | Approve or reject a proposed timeslot. |
+| `PUT /api/v1/admin/timeslots/{id}` | Update a proposed timeslot's services or time. |
+| `GET /api/v1/admin/clients` | Search clients and page through matching records. |
+| `GET /api/v1/admin/clients/appointments` | View a client's past or future appointment history. |
+| `GET /api/v1/manager/employees?firstName=...&lastName=...&page=0&size=25`, `GET /api/v1/manager/clients?firstName=...&lastName=...&phone=...&email=...&page=0&size=25` | Manager-only searchable, paginated employee and client directories, including personal/contact details. Name, phone, and email filters support partial matches. |
+| `PUT /api/v1/manager/employees/{id}/access`, `PUT /api/v1/manager/clients/{id}/access` | Manager-only enable or disable control for employee and client application access. Each request requires an `enabled` value and a comment; actions are stored in access history and disabled accounts are blocked from authenticated API use. |
+| `GET /api/v1/manager/reports/business?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | Manager-only appointment totals and breakdowns by status, service, and therapist. |
 | `POST /api/v1/client/appointments/request` | Create a client appointment request with `REQUESTED` status. |
+| `GET /api/v1/client/appointments/eligible-therapists` | Find therapists with eligible availability for selected services and a requested time. |
+| `GET /api/v1/client/profile`, `PUT /api/v1/client/profile` | Read or update the authenticated client's profile. |
 
 Admin lists are paginated to support large queues. Therapist assignment and walk-in/phone-in creation are checked against approved availability, requested service codes, and overlapping accepted appointments. The therapist routes are protected by role checks. See the controller annotations and `security/SecurityConfig.java` for the authoritative access rules and additional legacy endpoints.
 

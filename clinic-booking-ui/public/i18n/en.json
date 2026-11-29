@@ -41,8 +41,10 @@
     "approach": "Our approach",
     "howItWorks": "How it works",
     "admin": "Admin",
+    "manager": "Manager",
     "therapist": "Therapist",
     "myCare": "My care",
+    "client": "Client",
     "language": "Choose language",
     "signIn": "Sign in",
     "signOut": "Sign out"
@@ -66,6 +68,7 @@
     "heroTitleEmphasis": "feeling good.",
     "heroIntro": "A quieter space to release tension, restore balance, and reconnect with your body. Your care begins with a conversation.",
     "bookSession": "Book a session",
+    "clientDashboard": "Client dashboard",
     "exploreTreatments": "Explore treatments",
     "heroNote": "Care shaped around you, never one-size-fits-all.",
     "roomAlt": "A calm, sunlit treatment room in warm natural colors",
@@ -402,13 +405,111 @@
   },
   "manager": {
     "dashboard": {
-      "title": "Manager Dashboard"
-    }
+      "title": "Manager Dashboard",
+      "documentTitle": "Manager dashboard | Clinic Booking",
+      "eyebrow": "Clinic operations",
+      "intro": "Manage appointments, review business performance, and oversee people and staff access.",
+      "sections": "Manager dashboard sections"
+    },
+    "sections": {"operations": "Operations", "reports": "Business reports", "employees": "Employees", "clients": "Clients"},
+    "reports": {
+      "title": "Business reports", "help": "Choose a date range to review appointment volume and activity.",
+      "start": "Start date", "end": "End date", "generate": "Generate report", "export": "Download CSV",
+      "period": "Report period: {{start}} to {{end}}", "appointments": "Appointments", "clients": "Unique clients",
+      "completed": "Completed", "requested": "Requested", "cancelled": "Cancelled", "byStatus": "By status",
+      "byService": "By service", "byTherapist": "By therapist"
+    },
+    "people": {
+      "employeesTitle": "Employee directory", "employeesHelp": "Review employee contact details and manage application access.",
+      "clientsTitle": "Client directory", "clientsHelp": "View personal and contact information for registered clients.",
+      "searchEmployees": "Search employees", "partialFirstName": "Partial first name", "partialLastName": "Partial last name", "search": "Search", "clear": "Clear", "firstName": "First name", "lastName": "Last name",
+      "resultSummary": "{{count}} employees found", "pageSummary": "Page {{current}} of {{total}}", "previous": "Previous", "next": "Next",
+      "searchClients": "Search clients", "clientResultSummary": "{{count}} clients found", "clientPageSummary": "Page {{current}} of {{total}}", "phone": "Phone number", "email": "Email",
+      "refresh": "Refresh", "name": "Name", "contact": "Contact", "personal": "Personal details", "roleDetails": "Services and experience",
+      "edit": "Edit details", "editEmployee": "Edit {{name}}", "editEmployeeHelp": "Update this employee's profile, contact details, services, and experience.", "birthDate": "Birth date", "gender": "Gender", "addressLine1": "Address line 1", "addressLine2": "Address line 2", "city": "City", "province": "Province", "yearsExperience": "Years of experience", "description": "Description", "services": "Services provided", "saveEmployee": "Save employee details", "employeeUpdated": "Employee details updated.",
+      "access": "Application access", "address": "Address", "years": "years", "disable": "Disable access", "enable": "Enable access",
+      "enabled": "Access enabled", "disabled": "Access disabled", "noEmployees": "No employees found.", "noClients": "No registered clients found.",
+      "actionHistory": "Access action history", "enableAccessTitle": "Enable access for {{name}}?", "disableAccessTitle": "Disable access for {{name}}?",
+      "enableAccessHelp": "The account will be able to sign in and use the application again.", "disableAccessHelp": "The account will lose access to authenticated application features.",
+      "actionComment": "Comment for this action", "confirmAccessChange": "Confirm access change"
+    },
+    "messages": {"accessDisabled": "Application access disabled.", "accessEnabled": "Application access enabled."},
+    "errors": {"people": "Could not load people records.", "access": "Could not update application access.", "updateEmployee": "Could not update employee details.", "report": "Could not generate the business report."}
   },
   "client": {
     "dashboard": {
       "title": "Client Dashboard",
-      "documentTitle": "Client dashboard | Clinic Booking"
+      "documentTitle": "Client dashboard | Clinic Booking",
+      "eyebrow": "Your care",
+      "intro": "Book a session, review your visits, and keep your contact details current.",
+      "sectionsLabel": "Client dashboard sections"
+    },
+    "loading": "Loading…",
+    "sections": { "book": "Book a session", "appointments": "My appointments", "profile": "My profile" },
+    "booking": {
+      "title": "Request an appointment",
+      "help": "Choose one or more services. Session length is calculated from the selected services.",
+      "services": "Services",
+      "serviceDuration": "{{minutes}} min",
+      "totalDuration": "Session length: {{minutes}} minutes",
+      "start": "Session start",
+      "end": "Session end",
+      "findTherapists": "Check therapist availability",
+      "chooseTherapist": "Choose an available therapist",
+      "assignForMe": "Let the clinic assign a therapist",
+      "therapistSearchPrompt": "Therapist selection is optional. Check availability for your selected services and session time, or submit without choosing one and the clinic will assign a therapist.",
+      "therapistHelp": "No matching therapist is available for this time. Try another time or service selection.",
+      "selectedTherapistNote": "Your request will be sent with your selected therapist for clinic review.",
+      "adminAssignmentNote": "The clinic team can assign an appropriate therapist after you submit.",
+      "notes": "Notes for the clinic (optional)",
+      "submit": "Request appointment"
+    },
+    "appointments": {
+      "title": "My appointments",
+      "help": "View the services and therapist for each past or upcoming visit.",
+      "period": "Show",
+      "future": "Upcoming",
+      "past": "Past",
+      "rows": "Rows per page",
+      "dateTime": "Date and time",
+      "services": "Services",
+      "therapist": "Therapist",
+      "status": "Status",
+      "awaitingAssignment": "Clinic to assign",
+      "empty": "No appointments found for this period.",
+      "summary": "Showing {{start}}–{{end}} of {{total}}",
+      "page": "Page {{current}} of {{total}}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "profile": {
+      "title": "My profile",
+      "help": "Update the details the clinic uses to contact you.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "birthDate": "Date of birth",
+      "gender": "Gender",
+      "selectGender": "Select an option",
+      "genderFemale": "Female",
+      "genderMale": "Male",
+      "genderNonBinary": "Non-binary",
+      "genderOther": "Other",
+      "genderPreferNotToSay": "Prefer not to say",
+      "phone": "Phone number",
+      "email": "Email address",
+      "addressLine1": "Street address",
+      "addressLine2": "Apartment or unit (optional)",
+      "city": "City",
+      "province": "Province or territory",
+      "save": "Save profile"
+    },
+    "messages": { "appointmentRequested": "Your appointment request has been sent to the clinic.", "profileSaved": "Your profile has been updated." },
+    "errors": {
+      "therapists": "Could not check therapist availability. Please try again.",
+      "requestAppointment": "Could not send your appointment request. Check the details and try again.",
+      "appointments": "Could not load your appointments. Please try again.",
+      "profile": "Could not load your profile. Please try again.",
+      "saveProfile": "Could not save your profile. Please try again."
     },
     "books": {
       "by": "by",

@@ -6,6 +6,7 @@ import {AdminDashboard} from './components/admin/admin-dashboard/admin-dashboard
 import {Home} from './components/home/home';
 import {TherapistDashboard} from './components/therapist/therapist-dashboard/therapist-dashboard';
 import {ClientDashboard} from './components/client/client-dashboard/client-dashboard';
+import {ManagerDashboard} from './components/manager/manager-dashboard/manager-dashboard';
 import {TimeslotStore} from './stores/timeslot-store';
 
 export const routes: Routes =
@@ -16,6 +17,10 @@ export const routes: Routes =
     {
       path: 'admin', component: AdminDashboard, canActivate: [canActivateAuthRole],
       data: {role: ['clinic_admin_role'], organization: 'clinic-one'}
+    },
+    {
+      path: 'manager', component: ManagerDashboard, canActivate: [canActivateAuthRole],
+      data: {role: ['clinic_manager_role'], organization: 'clinic-one'}
     },
     {
       path: 'therapist',

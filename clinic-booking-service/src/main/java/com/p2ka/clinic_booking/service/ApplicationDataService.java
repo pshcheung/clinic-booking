@@ -32,7 +32,7 @@ public class ApplicationDataService {
     public ApplicationData getApplicationData() {
 //        var availableServices = serviceRepository.findAll().stream()
         var availableServices = this.serviceTypes.stream()
-                .map(service -> new ServiceTypeDto(null, service.getCode(), service.getName(), service.getDescription(),
+                .map(service -> new ServiceTypeDto(null, service.getCode(), service.getName(), service.getDescription(), service.getMinimumDuration(),
                         service.getClientRateCode(), service.getTherapistRateCode()))
                 .toList();
         return new ApplicationData(applicationConfig.title(), applicationConfig.version(),

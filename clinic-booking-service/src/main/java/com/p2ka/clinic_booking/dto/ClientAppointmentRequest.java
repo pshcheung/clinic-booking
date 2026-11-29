@@ -6,9 +6,10 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record ClientAppointmentRequestDto(
+public record ClientAppointmentRequest(
         @NotEmpty List<String> requestedServiceCodes,
         @NotNull LocalDateTime startDateTime,
         @NotNull LocalDateTime endDateTime,
-        String comments) {
+        String comments,
+        String therapistId) {
 }

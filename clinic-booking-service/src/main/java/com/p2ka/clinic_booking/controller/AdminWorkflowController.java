@@ -1,9 +1,9 @@
 package com.p2ka.clinic_booking.controller;
 
 import com.p2ka.clinic_booking.dto.AdminAppointmentDto;
-import com.p2ka.clinic_booking.dto.AdminClientDto;
+import com.p2ka.clinic_booking.dto.ClientAdminView;
 import com.p2ka.clinic_booking.dto.AdminTherapistOptionDto;
-import com.p2ka.clinic_booking.dto.AdminTimeslotDto;
+import com.p2ka.clinic_booking.dto.TimeslotAdminView;
 import com.p2ka.clinic_booking.dto.AssignAppointmentDto;
 import com.p2ka.clinic_booking.dto.CreateAppointmentDto;
 import com.p2ka.clinic_booking.dto.TimeslotDecisionDto;
@@ -45,7 +45,7 @@ public class AdminWorkflowController {
     }
 
     @GetMapping("/clients")
-    public Page<AdminClientDto> searchClients(
+    public Page<ClientAdminView> searchClients(
             @RequestParam(name = "firstName", required = false) String firstName,
             @RequestParam(name = "lastName", required = false) String lastName,
             @RequestParam(name = "phone", required = false) String phone,
@@ -91,7 +91,7 @@ public class AdminWorkflowController {
     }
 
     @GetMapping("/timeslots")
-    public Page<AdminTimeslotDto> timeslots(
+    public Page<TimeslotAdminView> timeslots(
             @RequestParam(name = "status", defaultValue = "PROPOSED") String status,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "25") int size) {
@@ -99,13 +99,13 @@ public class AdminWorkflowController {
     }
 
     @PutMapping("/timeslots/{id}/decision")
-    public AdminTimeslotDto decideTimeslot(
+    public TimeslotAdminView decideTimeslot(
             @PathVariable("id") String id, @Valid @RequestBody TimeslotDecisionDto request) {
         return workflowService.decideTimeslot(id, request.decision());
     }
 
     @PutMapping("/timeslots/{id}")
-    public AdminTimeslotDto updateTimeslot(
+    public TimeslotAdminView updateTimeslot(
             @PathVariable("id") String id, @Valid @RequestBody UpdateAdminTimeslotDto request) {
         return workflowService.updateProposedTimeslot(id, request);
     }

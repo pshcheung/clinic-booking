@@ -41,8 +41,10 @@
     "approach": "Notre approche",
     "howItWorks": "Comment ça marche",
     "admin": "Administration",
+    "manager": "Gestionnaire",
     "therapist": "Thérapeute",
     "myCare": "Mes soins",
+    "client": "Client",
     "language": "Choisir la langue",
     "signIn": "Connexion",
     "signOut": "Déconnexion"
@@ -66,6 +68,7 @@
     "heroTitleEmphasis": "bien-être.",
     "heroIntro": "Un espace apaisant pour relâcher les tensions, retrouver l’équilibre et renouer avec votre corps. Vos soins commencent par une conversation.",
     "bookSession": "Réserver une séance",
+    "clientDashboard": "Espace client",
     "exploreTreatments": "Découvrir les soins",
     "heroNote": "Des soins pensés pour vous, jamais à la chaîne.",
     "roomAlt": "Une salle de soins calme et ensoleillée aux tons naturels et chaleureux",
@@ -402,13 +405,111 @@
   },
   "manager": {
     "dashboard": {
-      "title": "Tableau de bord gestionnaire"
-    }
+      "title": "Tableau de bord gestionnaire",
+      "documentTitle": "Tableau de bord gestionnaire | Réservation clinique",
+      "eyebrow": "Opérations de la clinique",
+      "intro": "Gérez les rendez-vous, consultez les résultats et supervisez les accès du personnel.",
+      "sections": "Sections du tableau de bord gestionnaire"
+    },
+    "sections": {"operations": "Opérations", "reports": "Rapports d’activité", "employees": "Personnel", "clients": "Clients"},
+    "reports": {
+      "title": "Rapports d’activité", "help": "Choisissez une période pour consulter le volume et l’activité des rendez-vous.",
+      "start": "Date de début", "end": "Date de fin", "generate": "Générer le rapport", "export": "Télécharger le CSV",
+      "period": "Période : {{start}} au {{end}}", "appointments": "Rendez-vous", "clients": "Clients uniques",
+      "completed": "Terminés", "requested": "Demandés", "cancelled": "Annulés", "byStatus": "Par statut",
+      "byService": "Par soin", "byTherapist": "Par thérapeute"
+    },
+    "people": {
+      "employeesTitle": "Répertoire du personnel", "employeesHelp": "Consultez les coordonnées et gérez l’accès du personnel à l’application.",
+      "clientsTitle": "Répertoire des clients", "clientsHelp": "Consultez les renseignements personnels et coordonnées des clients inscrits.",
+      "searchEmployees": "Rechercher du personnel", "partialFirstName": "Prénom partiel", "partialLastName": "Nom partiel", "search": "Rechercher", "clear": "Effacer", "firstName": "Prénom", "lastName": "Nom de famille",
+      "resultSummary": "{{count}} membres du personnel trouvés", "pageSummary": "Page {{current}} sur {{total}}", "previous": "Précédent", "next": "Suivant",
+      "searchClients": "Rechercher des clients", "clientResultSummary": "{{count}} clients trouvés", "clientPageSummary": "Page {{current}} sur {{total}}", "phone": "Téléphone", "email": "Courriel",
+      "refresh": "Actualiser", "name": "Nom", "contact": "Coordonnées", "personal": "Renseignements personnels", "roleDetails": "Soins et expérience",
+      "edit": "Modifier les détails", "editEmployee": "Modifier {{name}}", "editEmployeeHelp": "Modifiez le profil, les coordonnées, les soins et l’expérience de cette personne.", "birthDate": "Date de naissance", "gender": "Genre", "addressLine1": "Adresse, ligne 1", "addressLine2": "Adresse, ligne 2", "city": "Ville", "province": "Province", "yearsExperience": "Années d’expérience", "description": "Description", "services": "Soins offerts", "saveEmployee": "Enregistrer les détails", "employeeUpdated": "Les renseignements du membre du personnel ont été mis à jour.",
+      "access": "Accès à l’application", "address": "Adresse", "years": "ans", "disable": "Désactiver l’accès", "enable": "Activer l’accès",
+      "enabled": "Accès activé", "disabled": "Accès désactivé", "noEmployees": "Aucun membre du personnel trouvé.", "noClients": "Aucun client inscrit trouvé.",
+      "actionHistory": "Historique des changements d’accès", "enableAccessTitle": "Activer l’accès de {{name}}?", "disableAccessTitle": "Désactiver l’accès de {{name}}?",
+      "enableAccessHelp": "Le compte pourra de nouveau ouvrir une session et utiliser l’application.", "disableAccessHelp": "Le compte perdra l’accès aux fonctions protégées de l’application.",
+      "actionComment": "Commentaire pour cette action", "confirmAccessChange": "Confirmer le changement d’accès"
+    },
+    "messages": {"accessDisabled": "L’accès à l’application est désactivé.", "accessEnabled": "L’accès à l’application est activé."},
+    "errors": {"people": "Impossible de charger les dossiers.", "access": "Impossible de modifier l’accès à l’application.", "updateEmployee": "Impossible de modifier les renseignements du membre du personnel.", "report": "Impossible de générer le rapport d’activité."}
   },
   "client": {
     "dashboard": {
       "title": "Tableau de bord client",
-      "documentTitle": "Espace client | Réservation clinique"
+      "documentTitle": "Espace client | Réservation clinique",
+      "eyebrow": "Vos soins",
+      "intro": "Réservez une séance, consultez vos rendez-vous et mettez vos coordonnées à jour.",
+      "sectionsLabel": "Sections du tableau de bord client"
+    },
+    "loading": "Chargement…",
+    "sections": { "book": "Réserver une séance", "appointments": "Mes rendez-vous", "profile": "Mon profil" },
+    "booking": {
+      "title": "Demander un rendez-vous",
+      "help": "Choisissez un ou plusieurs soins. La durée est calculée selon les soins sélectionnés.",
+      "services": "Soins",
+      "serviceDuration": "{{minutes}} min",
+      "totalDuration": "Durée de la séance : {{minutes}} minutes",
+      "start": "Début de la séance",
+      "end": "Fin de la séance",
+      "findTherapists": "Vérifier les disponibilités",
+      "chooseTherapist": "Choisir un thérapeute disponible",
+      "assignForMe": "Laisser la clinique attribuer un thérapeute",
+      "therapistSearchPrompt": "Le choix d’un thérapeute est facultatif. Vérifiez les disponibilités selon les soins et l’heure choisis, ou envoyez la demande sans choix pour que la clinique attribue un thérapeute.",
+      "therapistHelp": "Aucun thérapeute correspondant n’est disponible à cette heure. Essayez une autre heure ou d’autres soins.",
+      "selectedTherapistNote": "Votre demande sera transmise à la clinique avec le thérapeute choisi.",
+      "adminAssignmentNote": "L’équipe de la clinique pourra attribuer un thérapeute approprié après l’envoi.",
+      "notes": "Remarques pour la clinique (facultatif)",
+      "submit": "Demander le rendez-vous"
+    },
+    "appointments": {
+      "title": "Mes rendez-vous",
+      "help": "Consultez les soins et le thérapeute de chaque visite passée ou à venir.",
+      "period": "Afficher",
+      "future": "À venir",
+      "past": "Passés",
+      "rows": "Lignes par page",
+      "dateTime": "Date et heure",
+      "services": "Soins",
+      "therapist": "Thérapeute",
+      "status": "Statut",
+      "awaitingAssignment": "Attribution par la clinique",
+      "empty": "Aucun rendez-vous pour cette période.",
+      "summary": "Affichage de {{start}} à {{end}} sur {{total}}",
+      "page": "Page {{current}} sur {{total}}",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "profile": {
+      "title": "Mon profil",
+      "help": "Mettez à jour les renseignements utilisés par la clinique pour vous joindre.",
+      "firstName": "Prénom",
+      "lastName": "Nom de famille",
+      "birthDate": "Date de naissance",
+      "gender": "Genre",
+      "selectGender": "Sélectionnez une option",
+      "genderFemale": "Femme",
+      "genderMale": "Homme",
+      "genderNonBinary": "Non binaire",
+      "genderOther": "Autre",
+      "genderPreferNotToSay": "Préfère ne pas répondre",
+      "phone": "Téléphone",
+      "email": "Adresse courriel",
+      "addressLine1": "Adresse municipale",
+      "addressLine2": "Appartement ou unité (facultatif)",
+      "city": "Ville",
+      "province": "Province ou territoire",
+      "save": "Enregistrer le profil"
+    },
+    "messages": { "appointmentRequested": "Votre demande de rendez-vous a été envoyée à la clinique.", "profileSaved": "Votre profil a été mis à jour." },
+    "errors": {
+      "therapists": "Impossible de vérifier les disponibilités. Réessayez.",
+      "requestAppointment": "Impossible d’envoyer votre demande. Vérifiez les renseignements et réessayez.",
+      "appointments": "Impossible de charger vos rendez-vous. Réessayez.",
+      "profile": "Impossible de charger votre profil. Réessayez.",
+      "saveProfile": "Impossible d’enregistrer votre profil. Réessayez."
     },
     "books": {
       "by": "par",

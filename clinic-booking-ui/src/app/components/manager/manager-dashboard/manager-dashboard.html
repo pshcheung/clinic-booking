@@ -1,0 +1,92 @@
+<div class="manager-page">
+  <header class="manager-header"><div><p class="eyebrow">{{ 'manager.dashboard.eyebrow' | translate }}</p><h1>{{ title() | translate }}</h1><p>{{ 'manager.dashboard.intro' | translate }}</p></div></header>
+  @if (error()) { <p class="feedback error" role="alert">{{ error() | translate }}</p> }
+  @if (success()) { <p class="feedback success" role="status">{{ success() | translate }}</p> }
+  <nav class="section-tabs" role="tablist" [attr.aria-label]="'manager.dashboard.sections' | translate">
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'operations'" [class.active]="section() === 'operations'" (click)="selectSection('operations')">{{ 'manager.sections.operations' | translate }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'reports'" [class.active]="section() === 'reports'" (click)="selectSection('reports')">{{ 'manager.sections.reports' | translate }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'employees'" [class.active]="section() === 'employees'" (click)="selectSection('employees')">{{ 'manager.sections.employees' | translate }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'clients'" [class.active]="section() === 'clients'" (click)="selectSection('clients')">{{ 'manager.sections.clients' | translate }}</button>
+  </nav>
+
+  @if (section() === 'operations') { <app-admin-dashboard /> }
+
+  @if (section() === 'reports') {
+    <section class="panel"><div class="panel-heading"><div><h2>{{ 'manager.reports.title' | translate }}</h2><p>{{ 'manager.reports.help' | translate }}</p></div></div>
+      <div class="report-controls"><label>{{ 'manager.reports.start' | translate }}<input type="date" [value]="startDate()" (change)="startDate.set($any($event.target).value)" /></label>
+        <label>{{ 'manager.reports.end' | translate }}<input type="date" [value]="endDate()" (change)="endDate.set($any($event.target).value)" /></label>
+        <button type="button" class="button primary" [disabled]="loading() || !startDate() || !endDate() || startDate() > endDate()" (click)="generateReport()">{{ 'manager.reports.generate' | translate }}</button>
+        @if (report()) { <button type="button" class="button secondary" (click)="exportReport()">{{ 'manager.reports.export' | translate }}</button> }
+      </div>
+      @if (loading()) { <p role="status">{{ 'admin.loading' | translate }}</p> }
+      @if (report(); as result) {
+        <p class="report-period">{{ 'manager.reports.period' | translate:{start: result.startDate, end: result.endDate} }}</p>
+        <div class="metrics"><article><span>{{ 'manager.reports.appointments' | translate }}</span><strong>{{ result.appointmentCount }}</strong></article><article><span>{{ 'manager.reports.clients' | translate }}</span><strong>{{ result.uniqueClients }}</strong></article><article><span>{{ 'manager.reports.completed' | translate }}</span><strong>{{ result.completedCount }}</strong></article><article><span>{{ 'manager.reports.requested' | translate }}</span><strong>{{ result.requestedCount }}</strong></article><article><span>{{ 'manager.reports.cancelled' | translate }}</span><strong>{{ result.cancelledCount }}</strong></article></div>
+        <div class="report-tables"><section><h3>{{ 'manager.reports.byStatus' | translate }}</h3><table><tbody>@for (entry of result.appointmentsByStatus | keyvalue; track entry.key) { <tr><th>{{ entry.key }}</th><td>{{ entry.value }}</td></tr> }</tbody></table></section>
+          <section><h3>{{ 'manager.reports.byService' | translate }}</h3><table><tbody>@for (entry of result.appointmentsByService | keyvalue; track entry.key) { <tr><th>{{ entry.key }}</th><td>{{ entry.value }}</td></tr> }</tbody></table></section>
+          <section><h3>{{ 'manager.reports.byTherapist' | translate }}</h3><table><tbody>@for (entry of result.appointmentsByTherapist | keyvalue; track entry.key) { <tr><th>{{ entry.key }}</th><td>{{ entry.value }}</td></tr> }</tbody></table></section></div>
+      }
+    </section>
+  }
+
+  @if (section() === 'employees') {
+    <section class="panel"><div class="panel-heading"><div><h2>{{ 'manager.people.employeesTitle' | translate }}</h2><p>{{ 'manager.people.employeesHelp' | translate }}</p></div><button type="button" class="button secondary" (click)="loadEmployees()">{{ 'manager.people.refresh' | translate }}</button></div>
+      <form class="employee-search" (submit)="$event.preventDefault(); searchEmployees()"><span>{{ 'manager.people.searchEmployees' | translate }}</span><div><label>{{ 'manager.people.firstName' | translate }}<input type="search" [value]="employeeFirstNameInput()" (input)="employeeFirstNameInput.set($any($event.target).value)" [placeholder]="'manager.people.partialFirstName' | translate" /></label><label>{{ 'manager.people.lastName' | translate }}<input type="search" [value]="employeeLastNameInput()" (input)="employeeLastNameInput.set($any($event.target).value)" [placeholder]="'manager.people.partialLastName' | translate" /></label><button type="submit" class="button primary" [disabled]="loading()">{{ 'manager.people.search' | translate }}</button><button type="button" class="button secondary" [disabled]="loading()" (click)="employeeFirstNameInput.set(''); employeeLastNameInput.set(''); employeeFirstNameFilter.set(''); employeeLastNameFilter.set(''); loadEmployees(0)">{{ 'manager.people.clear' | translate }}</button></div></form>
+      <p class="employee-summary">{{ 'manager.people.resultSummary' | translate:{count: employeeTotalElements()} }}</p>
+      @if (loading()) { <p role="status">{{ 'admin.loading' | translate }}</p> }
+      @else if (employees().length) { <div class="table-scroll"><table><thead><tr><th>{{ 'manager.people.name' | translate }}</th><th>{{ 'manager.people.contact' | translate }}</th><th>{{ 'manager.people.personal' | translate }}</th><th>{{ 'manager.people.roleDetails' | translate }}</th><th>{{ 'manager.people.access' | translate }}</th></tr></thead><tbody>
+        @for (employee of employees(); track employee.id) { <tr><td>{{ fullName(employee) }}<small>{{ employee.emailAddress || '—' }}</small></td><td>{{ employee.contactPhoneNumber || '—' }}</td><td>{{ employee.birthDate || '—' }}<small>{{ employee.gender || '—' }}</small><small>{{ address(employee) }}</small></td><td>{{ employee.specializations.join(', ') || '—' }}<small>{{ employee.yearsOfExperience ?? 0 }} {{ 'manager.people.years' | translate }}</small></td><td><button type="button" class="button secondary" [disabled]="busyId() === employee.id" (click)="openEmployeeEditor(employee)">{{ 'manager.people.edit' | translate }}</button><button type="button" class="button" [class.danger]="employeeEnabled(employee)" [class.secondary]="!employeeEnabled(employee)" [disabled]="busyId() === employee.id" (click)="openAccessDialog(employee, 'employee', !employeeEnabled(employee))">{{ (employeeEnabled(employee) ? 'manager.people.disable' : 'manager.people.enable') | translate }}</button><small>{{ (employeeEnabled(employee) ? 'manager.people.enabled' : 'manager.people.disabled') | translate }}</small>@if (employee.applicationAccessHistory?.length) { <details><summary>{{ 'manager.people.actionHistory' | translate }}</summary>@for (entry of employee.applicationAccessHistory; track $index) { <small>{{ entry.updatedAt | date:'short' }} · {{ (entry.enabled ? 'manager.people.enabled' : 'manager.people.disabled') | translate }}: {{ entry.comment }}</small> }</details> }</td></tr> }
+      </tbody></table></div>
+        @if (employeeTotalPages() > 1) { <div class="pagination"><span>{{ 'manager.people.pageSummary' | translate:{current: employeePage() + 1, total: employeeTotalPages()} }}</span><div><button type="button" class="button secondary" [disabled]="employeePage() <= 0 || loading()" (click)="loadEmployees(employeePage() - 1)">{{ 'manager.people.previous' | translate }}</button><button type="button" class="button secondary" [disabled]="employeePage() + 1 >= employeeTotalPages() || loading()" (click)="loadEmployees(employeePage() + 1)">{{ 'manager.people.next' | translate }}</button></div></div> }
+      } @else { <p class="empty-state">{{ 'manager.people.noEmployees' | translate }}</p> }
+      @if (editingEmployee(); as employee) {
+        <div class="dialog-backdrop" (click)="closeEmployeeEditor()">
+          <section class="employee-dialog" role="dialog" aria-modal="true" aria-labelledby="employee-edit-title" (click)="$event.stopPropagation()">
+            <div class="panel-heading"><div><h2 id="employee-edit-title">{{ 'manager.people.editEmployee' | translate:{name: fullName(employee)} }}</h2><p>{{ 'manager.people.editEmployeeHelp' | translate }}</p></div><button type="button" class="button secondary" (click)="closeEmployeeEditor()">{{ 'common.close' | translate }}</button></div>
+            @if (employeeEdit(); as edit) {
+              <form (ngSubmit)="saveEmployee()" class="employee-edit-form">
+                <label>{{ 'manager.people.firstName' | translate }}<input name="firstName" required [ngModel]="edit.firstName" (ngModelChange)="setEmployeeEdit('firstName', $event)" /></label>
+                <label>{{ 'manager.people.lastName' | translate }}<input name="lastName" required [ngModel]="edit.lastName" (ngModelChange)="setEmployeeEdit('lastName', $event)" /></label>
+                <label>{{ 'manager.people.email' | translate }}<input name="email" type="email" [ngModel]="edit.emailAddress" (ngModelChange)="setEmployeeEdit('emailAddress', $event)" /></label>
+                <label>{{ 'manager.people.phone' | translate }}<input name="phone" type="tel" [ngModel]="edit.contactPhoneNumber" (ngModelChange)="setEmployeeEdit('contactPhoneNumber', $event)" /></label>
+                <label>{{ 'manager.people.birthDate' | translate }}<input name="birthDate" type="date" [ngModel]="edit.birthDate || ''" (ngModelChange)="setEmployeeEdit('birthDate', $event || null)" /></label>
+                <label>{{ 'manager.people.gender' | translate }}<select name="gender" [ngModel]="edit.gender" (ngModelChange)="setEmployeeEdit('gender', $event)"><option value="">{{ 'client.profile.selectGender' | translate }}</option><option value="FEMALE">{{ 'client.profile.genderFemale' | translate }}</option><option value="MALE">{{ 'client.profile.genderMale' | translate }}</option><option value="NON_BINARY">{{ 'client.profile.genderNonBinary' | translate }}</option><option value="OTHER">{{ 'client.profile.genderOther' | translate }}</option><option value="PREFER_NOT_TO_SAY">{{ 'client.profile.genderPreferNotToSay' | translate }}</option></select></label>
+                <label>{{ 'manager.people.addressLine1' | translate }}<input name="addressLine1" [ngModel]="edit.addressLine1" (ngModelChange)="setEmployeeEdit('addressLine1', $event)" /></label>
+                <label>{{ 'manager.people.addressLine2' | translate }}<input name="addressLine2" [ngModel]="edit.addressLine2" (ngModelChange)="setEmployeeEdit('addressLine2', $event)" /></label>
+                <label>{{ 'manager.people.city' | translate }}<input name="city" [ngModel]="edit.city" (ngModelChange)="setEmployeeEdit('city', $event)" /></label>
+                <label>{{ 'manager.people.province' | translate }}<input name="province" [ngModel]="edit.province" (ngModelChange)="setEmployeeEdit('province', $event)" /></label>
+                <label>{{ 'manager.people.yearsExperience' | translate }}<input name="yearsOfExperience" type="number" min="0" [ngModel]="edit.yearsOfExperience" (ngModelChange)="setEmployeeEdit('yearsOfExperience', +$event)" /></label>
+                <label class="wide-field">{{ 'manager.people.description' | translate }}<textarea name="description" rows="3" [ngModel]="edit.description" (ngModelChange)="setEmployeeEdit('description', $event)"></textarea></label>
+                <fieldset class="wide-field"><legend>{{ 'manager.people.services' | translate }}</legend><div class="service-options">@for (service of services; track service.code) { <label><input type="checkbox" [checked]="edit.specializations.includes(service.code)" (change)="toggleEmployeeSpecialization($event, service.code)" />{{ service.name }}</label> }</div></fieldset>
+                <div class="wide-field form-actions"><button type="button" class="button secondary" (click)="closeEmployeeEditor()">{{ 'common.cancel' | translate }}</button><button type="submit" class="button primary" [disabled]="busyId() === employee.id">{{ busyId() === employee.id ? ('client.loading' | translate) : ('manager.people.saveEmployee' | translate) }}</button></div>
+              </form>
+            }
+          </section>
+        </div>
+      }
+    </section>
+  }
+
+  @if (section() === 'clients') {
+    <section class="panel"><div class="panel-heading"><div><h2>{{ 'manager.people.clientsTitle' | translate }}</h2><p>{{ 'manager.people.clientsHelp' | translate }}</p></div><button type="button" class="button secondary" (click)="loadClients()">{{ 'manager.people.refresh' | translate }}</button></div>
+      <form class="employee-search" (submit)="$event.preventDefault(); searchClients()"><span>{{ 'manager.people.searchClients' | translate }}</span><div><label>{{ 'manager.people.firstName' | translate }}<input type="search" [value]="clientFirstNameInput()" (input)="clientFirstNameInput.set($any($event.target).value)" [placeholder]="'manager.people.partialFirstName' | translate" /></label><label>{{ 'manager.people.lastName' | translate }}<input type="search" [value]="clientLastNameInput()" (input)="clientLastNameInput.set($any($event.target).value)" [placeholder]="'manager.people.partialLastName' | translate" /></label><label>{{ 'manager.people.phone' | translate }}<input type="search" [value]="clientPhoneInput()" (input)="clientPhoneInput.set($any($event.target).value)" /></label><label>{{ 'manager.people.email' | translate }}<input type="search" [value]="clientEmailInput()" (input)="clientEmailInput.set($any($event.target).value)" /></label><button type="submit" class="button primary" [disabled]="loading()">{{ 'manager.people.search' | translate }}</button><button type="button" class="button secondary" [disabled]="loading()" (click)="clientFirstNameInput.set(''); clientLastNameInput.set(''); clientPhoneInput.set(''); clientEmailInput.set(''); clientFirstNameFilter.set(''); clientLastNameFilter.set(''); clientPhoneFilter.set(''); clientEmailFilter.set(''); loadClients(0)">{{ 'manager.people.clear' | translate }}</button></div></form>
+      <p class="employee-summary">{{ 'manager.people.clientResultSummary' | translate:{count: clientTotalElements()} }}</p>
+      @if (loading()) { <p role="status">{{ 'admin.loading' | translate }}</p> }
+      @else if (clients().length) { <div class="table-scroll"><table><thead><tr><th>{{ 'manager.people.name' | translate }}</th><th>{{ 'manager.people.contact' | translate }}</th><th>{{ 'manager.people.personal' | translate }}</th><th>{{ 'manager.people.address' | translate }}</th><th>{{ 'manager.people.access' | translate }}</th></tr></thead><tbody>
+        @for (client of clients(); track client.id) { <tr><td>{{ fullName(client) }}<small>{{ client.emailAddress || '—' }}</small></td><td>{{ client.contactPhoneNumber || '—' }}</td><td>{{ client.birthDate || '—' }}<small>{{ client.gender || '—' }}</small></td><td>{{ address(client) }}</td><td><button type="button" class="button" [class.danger]="clientEnabled(client)" [class.secondary]="!clientEnabled(client)" [disabled]="busyId() === client.id" (click)="openAccessDialog(client, 'client', !clientEnabled(client))">{{ (clientEnabled(client) ? 'manager.people.disable' : 'manager.people.enable') | translate }}</button><small>{{ (clientEnabled(client) ? 'manager.people.enabled' : 'manager.people.disabled') | translate }}</small>@if (client.applicationAccessHistory?.length) { <details><summary>{{ 'manager.people.actionHistory' | translate }}</summary>@for (entry of client.applicationAccessHistory; track $index) { <small>{{ entry.updatedAt | date:'short' }} · {{ (entry.enabled ? 'manager.people.enabled' : 'manager.people.disabled') | translate }}: {{ entry.comment }}</small> }</details> }</td></tr> }
+      </tbody></table></div>
+        @if (clientTotalPages() > 1) { <div class="pagination"><span>{{ 'manager.people.clientPageSummary' | translate:{current: clientPage() + 1, total: clientTotalPages()} }}</span><div><button type="button" class="button secondary" [disabled]="clientPage() <= 0 || loading()" (click)="loadClients(clientPage() - 1)">{{ 'manager.people.previous' | translate }}</button><button type="button" class="button secondary" [disabled]="clientPage() + 1 >= clientTotalPages() || loading()" (click)="loadClients(clientPage() + 1)">{{ 'manager.people.next' | translate }}</button></div></div> }
+      } @else { <p class="empty-state">{{ 'manager.people.noClients' | translate }}</p> }
+    </section>
+  }
+  @if (pendingAccessAction(); as action) {
+    <div class="dialog-backdrop" (click)="closeAccessDialog()">
+      <section class="access-dialog" role="dialog" aria-modal="true" aria-labelledby="access-dialog-title" (click)="$event.stopPropagation()">
+        <h2 id="access-dialog-title">{{ (action.enabled ? 'manager.people.enableAccessTitle' : 'manager.people.disableAccessTitle') | translate:{name: fullName(action.person)} }}</h2>
+        <p>{{ (action.enabled ? 'manager.people.enableAccessHelp' : 'manager.people.disableAccessHelp') | translate }}</p>
+        <label>{{ 'manager.people.actionComment' | translate }}<textarea rows="4" [value]="accessComment()" (input)="accessComment.set($any($event.target).value)" required></textarea></label>
+        <div class="form-actions"><button type="button" class="button secondary" (click)="closeAccessDialog()">{{ 'common.cancel' | translate }}</button><button type="button" class="button primary" [disabled]="!accessComment().trim() || busyId() === action.person.id" (click)="confirmAccessChange()">{{ 'manager.people.confirmAccessChange' | translate }}</button></div>
+      </section>
+    </div>
+  }
+</div>

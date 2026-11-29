@@ -387,7 +387,7 @@
           }
         </fieldset>
         <label>{{ 'admin.create.start' | translate }}<input name="startDateTime" type="datetime-local"
-                                                            [(ngModel)]="walkInForm.startDateTime" required></label>
+                                                            [ngModel]="walkInForm.startDateTime" (ngModelChange)="updateWalkInStart($event)" required></label>
         <label>{{ 'admin.create.end' | translate }}<input name="endDateTime" type="datetime-local"
                                                           [(ngModel)]="walkInForm.endDateTime" required></label>
         <fieldset class="source-picker">

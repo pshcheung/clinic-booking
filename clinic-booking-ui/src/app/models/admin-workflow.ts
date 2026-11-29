@@ -21,7 +21,7 @@ export interface AdminAppointment {
   status: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'COMPLETED' | 'UNATTENDED';
 }
 
-export interface AdminClient {
+export interface ClientAdminView {
   id: string;
   firstName: string;
   lastName: string;
@@ -29,7 +29,7 @@ export interface AdminClient {
   phoneAddress?: string;
 }
 
-export interface AdminTimeslot {
+export interface TimeslotAdminView {
   id: string;
   therapistSubject?: string;
   therapistName?: string;

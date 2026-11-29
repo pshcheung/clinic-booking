@@ -1,31 +1,109 @@
-<p>{{ title() | translate }} {{ 'common.pageReady' | translate }}</p>
+<main class="client-page">
+  <header class="page-header">
+    <div><p class="eyebrow">{{ 'client.dashboard.eyebrow' | translate }}</p>
+      <h1>{{ title() | translate }}</h1>
+      <p class="intro">{{ 'client.dashboard.intro' | translate }}</p></div>
+  </header>
 
-<!--@if ((books$ | async)?.length) {
-  <p class="no-books">No books found. Did you start the <code>example-server</code> project?</p>
-} @else {
-  <ul class="book-list">
-    @for (book of (books$ | async); track book.id) {
-      <li class="book-item">
-        <strong>{{ book.title }}</strong> by {{ book.author }} ({{ book.year }})
-      </li>
-    }
-  </ul>
-}-->
+  <nav class="section-tabs" role="tablist" [attr.aria-label]="'client.dashboard.sectionsLabel' | translate">
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'book'" [class.active]="section() === 'book'" (click)="setSection('book')">{{ 'client.sections.book' | translate }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'appointments'" [class.active]="section() === 'appointments'" (click)="setSection('appointments')">{{ 'client.sections.appointments' | translate }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'profile'" [class.active]="section() === 'profile'" (click)="setSection('profile')">{{ 'client.sections.profile' | translate }}</button>
+  </nav>
 
-@if (books$ | async; as books) {
-  @if (books.length > 0) {
-    <ul class="book-list">
-      @for (book of (books); track book.id) {
-        <li class="book-item">
-          <strong>{{ book.title }}</strong> {{ 'client.books.by' | translate }} {{ book.author }} ({{ book.year }})
-        </li>
+  @if (error()) { <p class="feedback error" role="alert">{{ error() | translate }}</p> }
+  @if (success()) { <p class="feedback success" role="status">{{ success() | translate }}</p> }
+
+  @if (section() === 'book') {
+    <section class="panel" aria-labelledby="booking-title">
+      <div class="panel-heading"><div><h2 id="booking-title">{{ 'client.booking.title' | translate }}</h2>
+        <p>{{ 'client.booking.help' | translate }}</p></div></div>
+      <fieldset class="service-picker"><legend>{{ 'client.booking.services' | translate }}</legend>
+        @for (service of services; track service.code) {
+          <label class="service-choice"><input type="checkbox" [checked]="selectedServices().includes(service.code)" (change)="toggleService($event, service.code)" />
+            <span>{{ serviceName(service.code) }} <small>{{ 'client.booking.serviceDuration' | translate:{minutes: service.minimumDuration} }}</small></span></label>
+        }
+      </fieldset>
+      @if (selectedServices().length) {
+        <p class="duration-note">{{ 'client.booking.totalDuration' | translate:{minutes: durationMinutes} }}</p>
       }
-    </ul>
-  } @else {
-    <!-- Optional: Content to display if the array is empty -->
-    <p>{{ 'client.books.empty' | translate }}</p>
+      <div class="booking-fields">
+        <label>{{ 'client.booking.start' | translate }}<input type="datetime-local" [ngModel]="startDateTime()" (ngModelChange)="setStart($event)" /></label>
+        <label>{{ 'client.booking.end' | translate }}<input type="datetime-local" [value]="endDateTime" readonly /></label>
+      </div>
+      <div class="therapist-search">
+        <button type="button" class="button secondary" [disabled]="!canFindTherapists() || lookingForTherapists()" (click)="findTherapists()">{{ 'client.booking.findTherapists' | translate }}</button>
+        @if (lookingForTherapists()) { <span role="status">{{ 'client.loading' | translate }}</span> }
+        @else if (therapistOptions().length) {
+          <label class="therapist-select">{{ 'client.booking.chooseTherapist' | translate }}
+            <select [value]="chosenTherapist()" (change)="chosenTherapist.set($any($event.target).value)">
+              <option value="">{{ 'client.booking.assignForMe' | translate }}</option>
+              @for (therapist of therapistOptions(); track therapist.subject) { <option [value]="therapist.subject">{{ therapist.name }}</option> }
+            </select>
+          </label>
+        } @else if (canFindTherapists() && therapistLookupComplete()) { <span class="helper-text" role="status">{{ 'client.booking.therapistHelp' | translate }}</span> }
+        @else if (canFindTherapists()) { <span class="helper-text">{{ 'client.booking.therapistSearchPrompt' | translate }}</span> }
+      </div>
+      <label class="notes-field">{{ 'client.booking.notes' | translate }}<textarea rows="3" [ngModel]="comments()" (ngModelChange)="comments.set($event)"></textarea></label>
+      <div class="form-actions"><p class="helper-text">{{ chosenTherapist() ? ('client.booking.selectedTherapistNote' | translate) : ('client.booking.adminAssignmentNote' | translate) }}</p>
+        <button type="button" class="button primary" [disabled]="!canFindTherapists() || bookingLoading()" (click)="submitAppointment()">{{ bookingLoading() ? ('client.loading' | translate) : ('client.booking.submit' | translate) }}</button>
+      </div>
+    </section>
   }
-} @else {
-  <!-- Optional: Content to display while the observable is null (loading/error) -->
-  <p>{{ 'client.books.loading' | translate }}</p>
-}
+
+  @if (section() === 'appointments') {
+    <section class="panel" aria-labelledby="appointments-title">
+      <div class="panel-heading"><div><h2 id="appointments-title">{{ 'client.appointments.title' | translate }}</h2>
+        <p>{{ 'client.appointments.help' | translate }}</p></div>
+        <div class="appointment-controls">
+          <label>{{ 'client.appointments.period' | translate }}<select [value]="period()" (change)="setPeriod($any($event.target).value)">
+            <option value="FUTURE">{{ 'client.appointments.future' | translate }}</option><option value="PAST">{{ 'client.appointments.past' | translate }}</option>
+          </select></label>
+          <label>{{ 'client.appointments.rows' | translate }}<select [value]="pageSize()" (change)="setPageSize($any($event.target).value)">
+            <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+          </select></label>
+        </div>
+      </div>
+      @if (loading()) { <p class="loading" role="status">{{ 'client.loading' | translate }}</p> }
+      @else if (appointments(); as result) {
+        @if (result.content.length) {
+          <div class="table-scroll"><table>
+            <thead><tr><th>{{ 'client.appointments.dateTime' | translate }}</th><th>{{ 'client.appointments.services' | translate }}</th><th>{{ 'client.appointments.therapist' | translate }}</th><th>{{ 'client.appointments.status' | translate }}</th></tr></thead>
+            <tbody>@for (appointment of result.content; track appointment.id) {
+              <tr><td>{{ appointment.startDateTime | date:'medium' }}<small>{{ appointment.endDateTime | date:'shortTime' }}</small></td>
+                <td>{{ formatServices(appointment.requestedServiceCodes) }}</td>
+                <td>{{ appointment.assignedTherapistName || ('client.appointments.awaitingAssignment' | translate) }}</td>
+                <td><span class="status" [attr.data-status]="appointment.status">{{ ('admin.status.' + appointment.status) | translate }}</span></td></tr>
+            }</tbody>
+          </table></div>
+        } @else { <p class="empty-state">{{ 'client.appointments.empty' | translate }}</p> }
+        <div class="pagination" aria-live="polite"><span>{{ 'client.appointments.summary' | translate:{start: result.totalElements ? result.number * result.size + 1 : 0, end: result.number * result.size + result.content.length, total: result.totalElements} }}</span>
+          <div><button type="button" class="button secondary" [disabled]="result.number <= 0" (click)="loadAppointments(result.number - 1)">{{ 'client.appointments.previous' | translate }}</button>
+            <span>{{ 'client.appointments.page' | translate:{current: result.totalPages ? result.number + 1 : 0, total: result.totalPages} }}</span>
+            <button type="button" class="button secondary" [disabled]="result.number + 1 >= result.totalPages" (click)="loadAppointments(result.number + 1)">{{ 'client.appointments.next' | translate }}</button></div>
+        </div>
+      }
+    </section>
+  }
+
+  @if (section() === 'profile') {
+    <section class="panel" aria-labelledby="profile-title">
+      <div class="panel-heading"><div><h2 id="profile-title">{{ 'client.profile.title' | translate }}</h2><p>{{ 'client.profile.help' | translate }}</p></div></div>
+      <form class="profile-form" (ngSubmit)="saveProfile()">
+        <label>{{ 'client.profile.firstName' | translate }}<input name="firstName" [ngModel]="profile().firstName" (ngModelChange)="setProfileField('firstName', $event)" required autocomplete="given-name" /></label>
+        <label>{{ 'client.profile.lastName' | translate }}<input name="lastName" [ngModel]="profile().lastName" (ngModelChange)="setProfileField('lastName', $event)" required autocomplete="family-name" /></label>
+        <label>{{ 'client.profile.birthDate' | translate }}<input name="birthDate" type="date" [ngModel]="profile().birthDate || ''" (ngModelChange)="setProfileField('birthDate', $event)" /></label>
+        <label>{{ 'client.profile.gender' | translate }}<select name="gender" [ngModel]="profile().gender" (ngModelChange)="setProfileField('gender', $event)">
+          <option value="">{{ 'client.profile.selectGender' | translate }}</option><option value="FEMALE">{{ 'client.profile.genderFemale' | translate }}</option><option value="MALE">{{ 'client.profile.genderMale' | translate }}</option><option value="NON_BINARY">{{ 'client.profile.genderNonBinary' | translate }}</option><option value="OTHER">{{ 'client.profile.genderOther' | translate }}</option><option value="PREFER_NOT_TO_SAY">{{ 'client.profile.genderPreferNotToSay' | translate }}</option>
+        </select></label>
+        <label>{{ 'client.profile.phone' | translate }}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(416) 555-0123" maxlength="14" [ngModel]="profile().phoneNumber" (ngModelChange)="setProfilePhone($event)" /></label>
+        <label>{{ 'client.profile.email' | translate }}<input [value]="profile().emailAddress" readonly /></label>
+        <label class="wide-field">{{ 'client.profile.addressLine1' | translate }}<input name="addressLine1" autocomplete="address-line1" [ngModel]="profile().addressLine1" (ngModelChange)="setProfileField('addressLine1', $event)" /></label>
+        <label class="wide-field">{{ 'client.profile.addressLine2' | translate }}<input name="addressLine2" autocomplete="address-line2" [ngModel]="profile().addressLine2" (ngModelChange)="setProfileField('addressLine2', $event)" /></label>
+        <label>{{ 'client.profile.city' | translate }}<input name="city" autocomplete="address-level2" [ngModel]="profile().city" (ngModelChange)="setProfileField('city', $event)" /></label>
+        <label>{{ 'client.profile.province' | translate }}<input name="province" autocomplete="address-level1" [ngModel]="profile().province" (ngModelChange)="setProfileField('province', $event)" /></label>
+        <div class="wide-field form-actions"><span></span><button type="submit" class="button primary" [disabled]="saving()">{{ saving() ? ('client.loading' | translate) : ('client.profile.save' | translate) }}</button></div>
+      </form>
+    </section>
+  }
+</main>
