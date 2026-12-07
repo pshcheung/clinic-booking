@@ -27,27 +27,19 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('clinic_client_role', 'clinic_admin_role')")
 public class ClientAppointmentController {
     private final AppointmentWorkflowService workflowService;
-    private final ClientRepository clientRepository;
+    private final ClientRepository clients;
 
-    public ClientAppointmentController(AppointmentWorkflowService workflowService, ClientRepository clientRepository) {
+    public ClientAppointmentController(AppointmentWorkflowService workflowService, ClientRepository clients) {
         this.workflowService = workflowService;
-        this.clientRepository = clientRepository;
+        this.clients = clients;
     }
 
     @PostMapping("/request")
     public AdminAppointmentDto requestAppointment(
             @Valid @RequestBody ClientAppointmentRequest request,
             @AuthenticationPrincipal Jwt jwt) {
-        Client client = clientRepository.findBySubject(jwt.getSubject()).orElseGet(() -> {
-            Client newClient = new Client();
-            newClient.setSubject(jwt.getSubject());
-            newClient.setEmailAddress(jwt.getClaimAsString("email"));
-            newClient.setFirstName(jwt.getClaimAsString("given_name"));
-            newClient.setLastName(jwt.getClaimAsString("family_name"));
-            newClient.setContactPhoneNumber(jwt.getClaimAsString("phone_number"));
-            newClient.setChannel(Client.ChannelType.WEB);
-            return clientRepository.save(newClient);
-        });
+        Client client = clients.findBySubject(jwt.getSubject())
+                .orElseThrow(() -> new IllegalStateException("Authenticated client was not provisioned"));
         return workflowService.createAppointmentRequest(request, jwt, client);
     }
 

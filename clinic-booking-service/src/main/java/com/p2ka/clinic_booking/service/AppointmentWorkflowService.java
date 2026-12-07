@@ -64,8 +64,9 @@ public class AppointmentWorkflowService {
         String first = normalized(firstName), last = normalized(lastName), phoneTerm = normalized(phone);
         Map<String, Appointment> clients = new LinkedHashMap<>();
         for (Appointment appointment : appointmentsRepository.findAll()) {
-            String[] name = splitName(appointment.getClientName());
-            if (!contains(name[0], first) || !contains(name[1], last) || !contains(appointment.getClientPhone(), phoneTerm)) continue;
+            Client client = appointment.getRequestedBy();
+            String[] name = splitName(clientName(client));
+            if (!contains(name[0], first) || !contains(name[1], last) || !contains(client == null ? null : client.getContactPhoneNumber(), phoneTerm)) continue;
             String key = clientKey(appointment);
             Appointment current = clients.get(key);
             if (current == null || appointment.getStartDateTime() != null
@@ -74,8 +75,8 @@ public class AppointmentWorkflowService {
             }
         }
         List<ClientAdminView> result = clients.entrySet().stream().map(entry -> {
-            Appointment appt = entry.getValue(); String[] name = splitName(appt.getClientName());
-            return new ClientAdminView(entry.getKey(), name[0], name[1], appt.getClientEmail(), appt.getClientPhone());
+            Appointment appt = entry.getValue(); Client client = appt.getRequestedBy(); String[] name = splitName(clientName(client));
+            return new ClientAdminView(entry.getKey(), name[0], name[1], client == null ? null : client.getEmailAddress(), client == null ? null : client.getContactPhoneNumber());
         }).sorted(Comparator.comparing(ClientAdminView::lastName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ClientAdminView::firstName, String.CASE_INSENSITIVE_ORDER)).toList();
         Pageable pageable = pageable(page, size);
@@ -92,9 +93,9 @@ public class AppointmentWorkflowService {
         catch (RuntimeException ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Period must be FUTURE or PAST"); }
         LocalDateTime now = LocalDateTime.now();
         List<AdminAppointmentDto> result = appointmentsRepository.findAll().stream()
-                .filter(a -> email != null && !email.isBlank() && email.equalsIgnoreCase(a.getClientEmail())
-                        || phone != null && !phone.isBlank() && phone.equals(a.getClientPhone())
-                        || name != null && !name.isBlank() && name.equalsIgnoreCase(a.getClientName()))
+                .filter(a -> email != null && !email.isBlank() && a.getRequestedBy() != null && email.equalsIgnoreCase(a.getRequestedBy().getEmailAddress())
+                        || phone != null && !phone.isBlank() && a.getRequestedBy() != null && phone.equals(a.getRequestedBy().getContactPhoneNumber())
+                        || name != null && !name.isBlank() && name.equalsIgnoreCase(clientName(a.getRequestedBy())))
                 .filter(a -> a.getStartDateTime() != null && (future ? !a.getStartDateTime().isBefore(now) : a.getStartDateTime().isBefore(now)))
                 .sorted(Comparator.comparing(Appointment::getStartDateTime, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(this::toAdminDto).toList();
@@ -112,9 +113,10 @@ public class AppointmentWorkflowService {
     }
     private String clientKey(Appointment a) {
         if (a.getClientSubject() != null && !a.getClientSubject().isBlank()) return "subject:" + a.getClientSubject();
-        if (a.getClientEmail() != null && !a.getClientEmail().isBlank()) return "email:" + a.getClientEmail().toLowerCase(Locale.ROOT);
-        if (a.getClientPhone() != null && !a.getClientPhone().isBlank()) return "phone:" + a.getClientPhone();
-        return "name:" + normalized(a.getClientName()).toLowerCase(Locale.ROOT);
+        Client client = a.getRequestedBy();
+        if (client != null && client.getEmailAddress() != null && !client.getEmailAddress().isBlank()) return "email:" + client.getEmailAddress().toLowerCase(Locale.ROOT);
+        if (client != null && client.getContactPhoneNumber() != null && !client.getContactPhoneNumber().isBlank()) return "phone:" + client.getContactPhoneNumber();
+        return "name:" + normalized(clientName(client)).toLowerCase(Locale.ROOT);
     }
 
     public Page<TimeslotAdminView> timeslots(String status, int page, int size) {
@@ -179,9 +181,13 @@ public class AppointmentWorkflowService {
         Therapist therapist = requireEligibleTherapist(
                 request.therapistSubject(), serviceCodes, request.startDateTime(), request.endDateTime());
         Appointment appointment = new Appointment();
-        appointment.setClientName(request.clientName().trim());
-        appointment.setClientEmail(blankToNull(request.clientEmail()));
-        appointment.setClientPhone(blankToNull(request.clientPhone()));
+        String[] clientNameParts = splitName(request.clientName());
+        Client client = new Client();
+        client.setFirstName(clientNameParts[0]);
+        client.setLastName(clientNameParts[1]);
+        client.setEmailAddress(blankToNull(request.clientEmail()));
+        client.setContactPhoneNumber(blankToNull(request.clientPhone()));
+        appointment.setRequestedBy(client);
         appointment.setRequestedServiceCodes(serviceCodes);
         appointment.setStartDateTime(request.startDateTime());
         appointment.setEndDateTime(request.endDateTime());
@@ -208,9 +214,6 @@ public class AppointmentWorkflowService {
         Appointment appointment = new Appointment();
         appointment.setRequestedBy(client);
         appointment.setClientSubject(jwt.getSubject());
-        appointment.setClientName(clientName(jwt));
-        appointment.setClientEmail(jwt.getClaimAsString("email"));
-        appointment.setClientPhone(jwt.getClaimAsString("phone_number"));
         appointment.setRequestedServiceCodes(serviceCodes);
         appointment.setStartDateTime(request.startDateTime());
         appointment.setEndDateTime(request.endDateTime());
@@ -353,7 +356,7 @@ public class AppointmentWorkflowService {
         Therapist therapist = appointment.getTherapist();
         return new AdminAppointmentDto(
                 appointment.getId() == null ? null : appointment.getId().toHexString(),
-                appointment.getClientName(), appointment.getClientEmail(), appointment.getClientPhone(),
+                clientName(appointment.getRequestedBy()), clientEmail(appointment.getRequestedBy()), clientPhone(appointment.getRequestedBy()),
                 appointment.getRequestedServiceCodes() == null ? List.of() : appointment.getRequestedServiceCodes(),
                 appointment.getStartDateTime(), appointment.getEndDateTime(),
                 therapist == null ? null : therapist.getSubject(), therapist == null ? null : therapistName(therapist),
@@ -383,6 +386,16 @@ public class AppointmentWorkflowService {
         return ((jwt.getClaimAsString("given_name") == null ? "" : jwt.getClaimAsString("given_name")) + " "
                 + (jwt.getClaimAsString("family_name") == null ? "" : jwt.getClaimAsString("family_name"))).trim();
     }
+
+    private String clientName(Client client) {
+        if (client == null) return null;
+        return String.join(" ", client.getFirstName() == null ? "" : client.getFirstName(),
+                client.getLastName() == null ? "" : client.getLastName()).trim();
+    }
+
+    private String clientEmail(Client client) { return client == null ? null : client.getEmailAddress(); }
+
+    private String clientPhone(Client client) { return client == null ? null : client.getContactPhoneNumber(); }
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();

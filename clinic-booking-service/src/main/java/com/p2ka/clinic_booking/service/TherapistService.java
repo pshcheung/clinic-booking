@@ -3,7 +3,6 @@ package com.p2ka.clinic_booking.service;
 import com.p2ka.clinic_booking.dto.TimeslotDto;
 import com.p2ka.clinic_booking.dto.LookupPeriodParameter;
 import com.p2ka.clinic_booking.mapper.TimeslotMapper;
-import com.p2ka.clinic_booking.mapper.TherapistMapper;
 import com.p2ka.clinic_booking.model.ServiceType;
 import com.p2ka.clinic_booking.model.Therapist;
 import com.p2ka.clinic_booking.model.Timeslot;
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import java.util.ArrayList;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,8 +33,6 @@ public class TherapistService {
     private TimeslotRepository timeSlotRepository;
     @Autowired
     private BookingRepository bookingRepository;
-    @Autowired
-    private TherapistMapper therapistMapper; // Autowired seamlessly due to componentModel
     @Autowired
     private TimeslotMapper timeslotMapper;
     @Autowired
@@ -88,8 +84,7 @@ public class TherapistService {
 
     public void saveTimeslots(List<TimeslotDto> timeslots, Jwt jwtToken) {
         Therapist therapist = this.getTherapist(jwtToken);
-        therapist.setSubject(jwtToken.getSubject());
-        therapist = therapistRepository.save(therapist);
+
         List<Timeslot> slots = timeslots.stream().map(timeslotMapper::toModel).toList();
         for (Timeslot slot : slots) {
             slot.setTherapist(therapist);
@@ -125,62 +120,9 @@ public class TherapistService {
     }
 
     private Therapist getTherapist(Jwt jwtToken) {
-        Optional<Therapist> existingTherapist = therapistRepository.findBySubject(jwtToken.getSubject());
-        return existingTherapist.orElseGet(() -> therapistMapper.jwtToTherapist(jwtToken));
+        return therapistRepository.findBySubject(jwtToken.getSubject())
+                .orElseThrow(() -> new IllegalStateException("Authenticated therapist was not provisioned"));
     }
 
-/*    public List<Timeslot> getSlotDetails(String email) {
-        return timeSlotRepository.findByEmail(email);
-    }
 
-    public List<Timeslot> getSlotList() {
-        return timeSlotRepository.findAll();
-    }
-
-    public List<Timeslot> getSlotDetailsWithUniqueDoctors() {
-        return timeSlotRepository.findAll();
-    }
-
-    public List<Timeslot> getSlotDetailsWithUniqueSpecializations() {
-        return timeSlotRepository.findAll();
-    }
-
-    public Appointment addNewAppointment(Appointment appointment) {
-        return appointmentsRepository.save(appointment);
-    }
-
-    public int bookAMSlot(String doctorname, String date) {
-        appointmentsRepository.updateAmstatus(doctorname, date);
-        return 1;
-    }
-
-    public int bookNoonSlot(String doctorname, String date) {
-        appointmentsRepository.updateNoonstatus(doctorname, date);
-        return 1;
-    }
-
-    public int bookPMSlot(String doctorname, String date) {
-        appointmentsRepository.updatePmstatus(doctorname, date);
-        return 1;
-    }
-
-    public List<Appointment> findPatientByEmail(String email) {
-        return appointmentsRepository.findByEmail(email);
-    }
-
-    public List<Appointment> findPatientBySlot(String slot) {
-        return appointmentsRepository.findBySlot(slot);
-    }
-
-    public List<Appointment> findPatientByDoctorName(String doctorname) {
-        return appointmentsRepository.findByDoctorname(doctorname);
-    }
-
-    public List<Appointment> getAllPatients() {
-        return appointmentsRepository.findAll();
-    }
-
-    public void updatePatientId(String patientID, String doctorname, String patientname, String date) {
-        appointmentsRepository.UpdatePatientid(patientID, doctorname, patientname, date);
-    }*/
 }

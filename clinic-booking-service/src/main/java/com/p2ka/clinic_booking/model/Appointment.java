@@ -21,9 +21,6 @@ public class Appointment extends BaseEntity {
     private Therapist therapist;  // Requested or assigned
     private Client requestedBy;
     private String clientSubject;
-    private String clientName;
-    private String clientEmail;
-    private String clientPhone;
     private List<String> requestedServiceCodes;
     private String comments;
     private AppointmentSource source;

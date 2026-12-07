@@ -76,8 +76,8 @@ public class ManagerService {
         long total = mongoTemplate.count(countQuery, Client.class);
         return new PageImpl<>(records.stream().map(c -> new ManagerClientView(id(c.getId()), c.getSubject(), c.getFirstName(),
                 c.getLastName(), c.getEmailAddress(), c.getContactPhoneNumber(), c.getGender(),
-                c.getBirthDate() == null ? null : c.getBirthDate().toString(), c.getAddressLine1(), c.getAddressLine2(),
-                c.getCity(), c.getProvince(), c.getStatus(), c.getApplicationAccessEnabled(), accessHistory(c.getApplicationAccessHistory()))).toList(), pageable, total);
+                c.getDateOfBirth() == null ? null : c.getDateOfBirth().toString(), c.getAddressLine1(), c.getAddressLine2(),
+                c.getCity(), c.getProvince(), c.getAccessEnabled(), accessHistory(c.getAccessHistory()))).toList(), pageable, total);
     }
 
     private Query clientSearchQuery(String firstName, String lastName, String phone, String email) {
@@ -97,7 +97,6 @@ public class ManagerService {
     public ManagerEmployeeView setEmployeeAccess(String employeeId, boolean enabled, String comment, String managerSubject) {
         Therapist therapist = therapists.findById(parseId(employeeId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found"));
-        therapist.setStatus(enabled ? "ACTIVE" : "DISABLED");
         applyAccessAction(therapist, enabled, comment, managerSubject);
         return employeeView(therapists.save(therapist));
     }
@@ -109,15 +108,15 @@ public class ManagerService {
         Client saved = clients.save(client);
         return new ManagerClientView(id(saved.getId()), saved.getSubject(), saved.getFirstName(), saved.getLastName(),
                 saved.getEmailAddress(), saved.getContactPhoneNumber(), saved.getGender(),
-                saved.getBirthDate() == null ? null : saved.getBirthDate().toString(), saved.getAddressLine1(), saved.getAddressLine2(),
-                saved.getCity(), saved.getProvince(), saved.getStatus(), saved.getApplicationAccessEnabled(), accessHistory(saved.getApplicationAccessHistory()));
+                saved.getDateOfBirth() == null ? null : saved.getDateOfBirth().toString(), saved.getAddressLine1(), saved.getAddressLine2(),
+                saved.getCity(), saved.getProvince(), saved.getAccessEnabled(), accessHistory(saved.getAccessHistory()));
     }
 
     private void applyAccessAction(com.p2ka.clinic_booking.model.User user, boolean enabled, String comment, String managerSubject) {
-        java.util.List<ApplicationAccessAuditEntry> history = new java.util.ArrayList<>(accessHistory(user.getApplicationAccessHistory()));
+        java.util.List<ApplicationAccessAuditEntry> history = new java.util.ArrayList<>(accessHistory(user.getAccessHistory()));
         history.add(new ApplicationAccessAuditEntry(enabled, comment.trim(), managerSubject, LocalDateTime.now()));
-        user.setApplicationAccessEnabled(enabled);
-        user.setApplicationAccessHistory(history);
+        user.setAccessEnabled(enabled);
+        user.setAccessHistory(history);
     }
 
     private java.util.List<ApplicationAccessAuditEntry> accessHistory(java.util.List<ApplicationAccessAuditEntry> history) {
@@ -139,7 +138,7 @@ public class ManagerService {
         therapist.setEmailAddress(blankToNull(request.emailAddress()));
         therapist.setContactPhoneNumber(blankToNull(request.contactPhoneNumber()));
         therapist.setGender(blankToNull(request.gender()));
-        therapist.setBirthDate(request.birthDate());
+        therapist.setDateOfBirth(request.birthDate());
         therapist.setAddressLine1(blankToNull(request.addressLine1()));
         therapist.setAddressLine2(blankToNull(request.addressLine2()));
         therapist.setCity(blankToNull(request.city()));
@@ -168,8 +167,11 @@ public class ManagerService {
             if (appointment.getStatus() == Appointment.AppointmentStatus.COMPLETED) completed++;
             if (appointment.getStatus() == Appointment.AppointmentStatus.CANCELLED) cancelled++;
             if (appointment.getStatus() == Appointment.AppointmentStatus.REQUESTED) requested++;
+            Client client = appointment.getRequestedBy();
             String clientKey = appointment.getClientSubject() != null ? appointment.getClientSubject()
-                    : appointment.getClientEmail() != null ? appointment.getClientEmail() : appointment.getClientName();
+                    : client != null && client.getEmailAddress() != null ? client.getEmailAddress()
+                    : client != null && client.getContactPhoneNumber() != null ? client.getContactPhoneNumber()
+                    : client == null ? null : client.getFirstName() + " " + client.getLastName();
             if (clientKey != null) uniqueClients.add(clientKey.toLowerCase());
             if (appointment.getRequestedServiceCodes() != null) appointment.getRequestedServiceCodes()
                     .forEach(code -> services.merge(code, 1L, Long::sum));
@@ -183,11 +185,11 @@ public class ManagerService {
 
     private ManagerEmployeeView employeeView(Therapist t) {
         return new ManagerEmployeeView(id(t.getId()), t.getSubject(), t.getFirstName(), t.getLastName(), t.getEmailAddress(),
-                t.getContactPhoneNumber(), t.getGender(), t.getBirthDate() == null ? null : t.getBirthDate().toString(),
-                t.getAddressLine1(), t.getAddressLine2(), t.getCity(), t.getProvince(), t.getStatus(),
+                t.getContactPhoneNumber(), t.getGender(), t.getDateOfBirth() == null ? null : t.getDateOfBirth().toString(),
+                t.getAddressLine1(), t.getAddressLine2(), t.getCity(), t.getProvince(),
                 t.getYearsOfExperience(), t.getDescription(), t.getSpecialization() == null ? java.util.List.of()
                 : t.getSpecialization().stream().filter(Objects::nonNull).map(s -> s.getCode()).toList(),
-                t.getApplicationAccessEnabled(), accessHistory(t.getApplicationAccessHistory()));
+                t.getAccessEnabled(), accessHistory(t.getAccessHistory()));
     }
 
     private String therapistName(Therapist t) {
