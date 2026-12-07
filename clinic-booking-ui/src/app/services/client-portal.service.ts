@@ -30,4 +30,12 @@ export class ClientPortalService {
   requestAppointment(request: ClientAppointmentRequest): Observable<AdminAppointment> {
     return this.http.post<AdminAppointment>(`${this.baseUrl}/appointments/request`, request);
   }
+
+  updateAppointment(id: string, request: ClientAppointmentRequest): Observable<AdminAppointment> {
+    return this.http.put<AdminAppointment>(`${this.baseUrl}/appointments/${encodeURIComponent(id)}`, request);
+  }
+
+  cancelAppointment(id: string): Observable<AdminAppointment> {
+    return this.http.put<AdminAppointment>(`${this.baseUrl}/appointments/${encodeURIComponent(id)}/cancel`, {});
+  }
 }

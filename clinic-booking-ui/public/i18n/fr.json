@@ -475,7 +475,13 @@
       "services": "Soins",
       "therapist": "Thérapeute",
       "status": "Statut",
+      "actions": "Actions",
       "awaitingAssignment": "Attribution par la clinique",
+      "edit": "Modifier la demande",
+      "editServices": "Soins demandés",
+      "cancel": "Annuler",
+      "discard": "Abandonner les modifications",
+      "save": "Enregistrer la demande",
       "empty": "Aucun rendez-vous pour cette période.",
       "summary": "Affichage de {{start}} à {{end}} sur {{total}}",
       "page": "Page {{current}} sur {{total}}",
@@ -507,6 +513,8 @@
     "errors": {
       "therapists": "Impossible de vérifier les disponibilités. Réessayez.",
       "requestAppointment": "Impossible d’envoyer votre demande. Vérifiez les renseignements et réessayez.",
+      "updateAppointment": "Impossible de modifier cette demande. Elle a peut-être déjà été approuvée.",
+      "cancelAppointment": "Impossible d’annuler ce rendez-vous. Actualisez la page et réessayez.",
       "appointments": "Impossible de charger vos rendez-vous. Réessayez.",
       "profile": "Impossible de charger votre profil. Réessayez.",
       "saveProfile": "Impossible d’enregistrer votre profil. Réessayez."

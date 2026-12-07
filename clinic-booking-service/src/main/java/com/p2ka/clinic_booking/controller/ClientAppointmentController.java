@@ -8,6 +8,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -50,6 +52,21 @@ public class ClientAppointmentController {
             @RequestParam(defaultValue = "10") int size,
             @AuthenticationPrincipal Jwt jwt) {
         return workflowService.clientAppointmentsForSubject(jwt.getSubject(), period, page, size);
+    }
+
+    @PutMapping("/{id}")
+    public AdminAppointmentDto updateAppointmentRequest(
+            @PathVariable String id,
+            @Valid @RequestBody ClientAppointmentRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return workflowService.updateClientAppointmentRequest(id, request, jwt.getSubject());
+    }
+
+    @PutMapping("/{id}/cancel")
+    public AdminAppointmentDto cancelAppointment(
+            @PathVariable String id,
+            @AuthenticationPrincipal Jwt jwt) {
+        return workflowService.cancelClientAppointment(id, jwt.getSubject());
     }
 
     @GetMapping("/eligible-therapists")

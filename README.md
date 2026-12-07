@@ -44,7 +44,7 @@ The root `pom.xml` is a Maven aggregator for `clinic-booking-service` and `clini
 The UI uses standalone Angular components and routes. Its main areas are:
 
 - **Home:** public landing page and entry point to sign-in.
-- **Client workspace (`/client`):** request a session by choosing services and a start time, optionally look up eligible therapists, review upcoming and past appointments, and manage a personal profile.
+- **Client workspace (`/client`):** request a session by choosing services and a start time, optionally look up eligible therapists, review upcoming and past appointments, edit or cancel unapproved requests, cancel approved appointments, and manage a personal profile.
 - **Therapist workspace (`/therapist`):** view a calendar of availability and appointments, submit availability for services, and edit pending timeslots. Calendar requests are scoped to the currently visible six-week grid.
 - **Admin workspace (`/admin`):** process appointment requests, assign eligible therapists, update appointment outcomes, review or edit therapist-submitted timeslots, search clients and their appointment history, and create walk-in or phone-in appointments.
 - **Manager workspace (`/manager`):** includes the admin operations dashboard, plus business reports, employee and client directories, and employee application-access controls.
@@ -58,7 +58,7 @@ The UI route guards and API method-security rules use Keycloak realm roles. Prot
 
 | Role | Application capabilities |
 | --- | --- |
-| `clinic_client_role` | Use the client dashboard to request appointments, optionally select an available therapist based on services and time, view appointment history, and update profile details. |
+| `clinic_client_role` | Use the client dashboard to request appointments, optionally select an available therapist based on services and time, edit or cancel requested appointments, cancel accepted appointments, view appointment history, and update profile details. |
 | `clinic_therapist_role` | Use the therapist workspace to view their own appointments and availability, submit new timeslots, and edit pending timeslots. |
 | `clinic_admin_role` | Use the admin dashboard to manage appointment requests and timeslot reviews, search clients and appointment history, create walk-in or phone-in appointments, and mark accepted appointments completed or unattended. Admins can also access the client dashboard and therapist workspace. |
 | `clinic_manager_role` | Use all admin dashboard operations, plus view business reports for a selected date range (including CSV export), view employee and client personal/contact details, update employee profile/contact details, services, and experience, and enable or disable employee and client application access with a required comment. Managers can also access the therapist workspace. |
@@ -104,6 +104,8 @@ The main API runs under `clinic-booking-service` (port depends on the active Spr
 | `PUT /api/v1/manager/employees/{id}/access`, `PUT /api/v1/manager/clients/{id}/access` | Manager-only enable or disable control for employee and client application access. Each request requires an `enabled` value and a comment; actions are stored in access history and disabled accounts are blocked from authenticated API use. |
 | `GET /api/v1/manager/reports/business?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | Manager-only appointment totals and breakdowns by status, service, and therapist. |
 | `POST /api/v1/client/appointments/request` | Create a client appointment request with `REQUESTED` status. |
+| `PUT /api/v1/client/appointments/{id}` | Update a client's own `REQUESTED` appointment. Service codes, start/end times, and comments may be changed; the clinic must reassign a therapist after an update. |
+| `PUT /api/v1/client/appointments/{id}/cancel` | Cancel a client's own `REQUESTED` or `ACCEPTED` appointment. Accepted appointments cannot be edited by the client. |
 | `GET /api/v1/client/appointments/eligible-therapists` | Find therapists with eligible availability for selected services and a requested time. |
 | `GET /api/v1/client/profile`, `PUT /api/v1/client/profile` | Read or update the authenticated client's profile. |
 

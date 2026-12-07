@@ -475,7 +475,13 @@
       "services": "Services",
       "therapist": "Therapist",
       "status": "Status",
+      "actions": "Actions",
       "awaitingAssignment": "Clinic to assign",
+      "edit": "Edit request",
+      "editServices": "Requested services",
+      "cancel": "Cancel",
+      "discard": "Discard changes",
+      "save": "Save request",
       "empty": "No appointments found for this period.",
       "summary": "Showing {{start}}–{{end}} of {{total}}",
       "page": "Page {{current}} of {{total}}",
@@ -507,6 +513,8 @@
     "errors": {
       "therapists": "Could not check therapist availability. Please try again.",
       "requestAppointment": "Could not send your appointment request. Check the details and try again.",
+      "updateAppointment": "Could not update this appointment request. It may already have been approved.",
+      "cancelAppointment": "Could not cancel this appointment. Please refresh and try again.",
       "appointments": "Could not load your appointments. Please try again.",
       "profile": "Could not load your profile. Please try again.",
       "saveProfile": "Could not save your profile. Please try again."

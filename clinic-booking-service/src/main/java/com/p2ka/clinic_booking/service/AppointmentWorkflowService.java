@@ -227,6 +227,41 @@ public class AppointmentWorkflowService {
         return toAdminDto(appointmentsRepository.save(appointment));
     }
 
+    public AdminAppointmentDto updateClientAppointmentRequest(String id, ClientAppointmentRequest request, String subject) {
+        Appointment appointment = findClientAppointment(id, subject);
+        if (appointment.getStatus() != Appointment.AppointmentStatus.REQUESTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only requested appointments can be updated");
+        }
+        validateAppointmentWindow(request.startDateTime(), request.endDateTime());
+        List<String> serviceCodes = normalizeServiceCodes(request.requestedServiceCodes());
+        int duration = applicationDataService.getServiceTypes().stream()
+                .filter(service -> serviceCodes.contains(service.getCode()))
+                .mapToInt(ServiceType::getMinimumDuration).sum();
+        if (duration == 0 || applicationDataService.getServiceTypes().stream()
+                .filter(service -> serviceCodes.contains(service.getCode())).count() != serviceCodes.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service code");
+        }
+        if (!request.startDateTime().plusMinutes(duration).equals(request.endDateTime())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Appointment duration must match the selected services");
+        }
+        appointment.setRequestedServiceCodes(serviceCodes);
+        appointment.setStartDateTime(request.startDateTime());
+        appointment.setEndDateTime(request.endDateTime());
+        appointment.setComments(blankToNull(request.comments()));
+        appointment.setTherapist(null);
+        return toAdminDto(appointmentsRepository.save(appointment));
+    }
+
+    public AdminAppointmentDto cancelClientAppointment(String id, String subject) {
+        Appointment appointment = findClientAppointment(id, subject);
+        if (appointment.getStatus() != Appointment.AppointmentStatus.REQUESTED
+                && appointment.getStatus() != Appointment.AppointmentStatus.ACCEPTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only requested or accepted appointments can be cancelled");
+        }
+        appointment.setStatus(Appointment.AppointmentStatus.CANCELLED);
+        return toAdminDto(appointmentsRepository.save(appointment));
+    }
+
     public List<AdminTherapistOptionDto> clientEligibleTherapists(List<String> serviceCodes, LocalDateTime start, LocalDateTime end) {
         return eligibleTherapists(serviceCodes, start, end);
     }
@@ -300,6 +335,14 @@ public class AppointmentWorkflowService {
     private Appointment findAppointment(String id) {
         return appointmentsRepository.findById(parseId(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
+    }
+
+    private Appointment findClientAppointment(String id, String subject) {
+        Appointment appointment = findAppointment(id);
+        if (!Objects.equals(subject, appointment.getClientSubject())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found");
+        }
+        return appointment;
     }
 
     private ObjectId parseId(String id) {

@@ -37,6 +37,11 @@ export class ClientDashboard implements OnInit {
   readonly chosenTherapist = signal('');
   readonly bookingLoading = signal(false);
   readonly therapistLookupComplete = signal(false);
+  readonly editingAppointmentId = signal<string | null>(null);
+  readonly editServiceCodes = signal<string[]>([]);
+  readonly editStartDateTime = signal('');
+  readonly editComments = signal('');
+  readonly appointmentActionId = signal<string | null>(null);
 
   constructor() {
     inject(LanguageService).setPageTitle('client.dashboard.documentTitle');
@@ -124,7 +129,7 @@ export class ClientDashboard implements OnInit {
       startDateTime: this.apiDateTime(this.startDateTime()),
       endDateTime: this.endDateTime,
       comments: this.comments().trim(),
-      ...(this.chosenTherapist() ? {therapistSubject: this.chosenTherapist()} : {}),
+      ...(this.chosenTherapist() ? {therapistId: this.chosenTherapist()} : {}),
     }).subscribe({
       next: () => {
         this.bookingLoading.set(false);
@@ -160,6 +165,77 @@ export class ClientDashboard implements OnInit {
     if (!Number.isFinite(size) || size < 1) return;
     this.pageSize.set(Math.min(size, 50));
     this.loadAppointments(0);
+  }
+
+  beginAppointmentEdit(appointment: AdminAppointment): void {
+    if (appointment.status !== 'REQUESTED') return;
+    this.editingAppointmentId.set(appointment.id);
+    this.editServiceCodes.set([...appointment.requestedServiceCodes]);
+    this.editStartDateTime.set(this.toDateTimeInput(appointment.startDateTime));
+    this.editComments.set(appointment.comments ?? '');
+    this.error.set('');
+  }
+
+  toggleEditService(event: Event, code: string): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.editServiceCodes.update(current => checked
+      ? [...new Set([...current, code])]
+      : current.filter(item => item !== code));
+  }
+
+  editEndDateTime(): string {
+    const start = this.editStartDateTime();
+    const codes = new Set(this.editServiceCodes());
+    const minutes = this.services.filter(service => codes.has(service.code))
+      .reduce((total, service) => total + (service.minimumDuration || 0), 0);
+    if (!start || !minutes) return '';
+    const end = new Date(start);
+    end.setMinutes(end.getMinutes() + minutes);
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}T${pad(end.getHours())}:${pad(end.getMinutes())}:00`;
+  }
+
+  saveAppointmentEdit(appointment: AdminAppointment): void {
+    const endDateTime = this.editEndDateTime();
+    if (!this.editStartDateTime() || !endDateTime || !this.editServiceCodes().length) return;
+    this.appointmentActionId.set(appointment.id);
+    this.error.set('');
+    this.portal.updateAppointment(appointment.id, {
+      requestedServiceCodes: this.editServiceCodes(),
+      startDateTime: this.apiDateTime(this.editStartDateTime()),
+      endDateTime,
+      comments: this.editComments().trim(),
+    }).subscribe({
+      next: () => {
+        this.editingAppointmentId.set(null);
+        this.appointmentActionId.set(null);
+        this.loadAppointments(this.appointments()?.number ?? 0);
+      },
+      error: () => {
+        this.appointmentActionId.set(null);
+        this.error.set('client.errors.updateAppointment');
+      },
+    });
+  }
+
+  cancelAppointment(appointment: AdminAppointment): void {
+    if (appointment.status !== 'REQUESTED' && appointment.status !== 'ACCEPTED') return;
+    this.appointmentActionId.set(appointment.id);
+    this.error.set('');
+    this.portal.cancelAppointment(appointment.id).subscribe({
+      next: () => {
+        this.appointmentActionId.set(null);
+        this.loadAppointments(this.appointments()?.number ?? 0);
+      },
+      error: () => {
+        this.appointmentActionId.set(null);
+        this.error.set('client.errors.cancelAppointment');
+      },
+    });
+  }
+
+  cancelEdit(): void {
+    this.editingAppointmentId.set(null);
   }
 
   loadProfile(): void {
@@ -199,6 +275,12 @@ export class ClientDashboard implements OnInit {
 
   private apiDateTime(value: string): string {
     return value.length === 16 ? `${value}:00` : value;
+  }
+
+  private toDateTimeInput(value: string): string {
+    const date = new Date(value);
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+    return local.toISOString().slice(0, 16);
   }
 
   private emptyProfile(): ClientProfile {

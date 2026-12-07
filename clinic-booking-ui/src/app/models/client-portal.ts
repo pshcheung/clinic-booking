@@ -18,7 +18,7 @@ export interface ClientAppointmentRequest {
   startDateTime: string;
   endDateTime: string;
   comments: string;
-  therapistSubject?: string;
+  therapistId?: string;
 }
 
 export type {AdminAppointment, PagedResult, TherapistOption};

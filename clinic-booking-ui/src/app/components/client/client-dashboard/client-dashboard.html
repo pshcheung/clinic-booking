@@ -68,12 +68,39 @@
       @else if (appointments(); as result) {
         @if (result.content.length) {
           <div class="table-scroll"><table>
-            <thead><tr><th>{{ 'client.appointments.dateTime' | translate }}</th><th>{{ 'client.appointments.services' | translate }}</th><th>{{ 'client.appointments.therapist' | translate }}</th><th>{{ 'client.appointments.status' | translate }}</th></tr></thead>
+            <thead><tr><th>{{ 'client.appointments.dateTime' | translate }}</th><th>{{ 'client.appointments.services' | translate }}</th><th>{{ 'client.appointments.therapist' | translate }}</th><th>{{ 'client.appointments.status' | translate }}</th><th>{{ 'client.appointments.actions' | translate }}</th></tr></thead>
             <tbody>@for (appointment of result.content; track appointment.id) {
               <tr><td>{{ appointment.startDateTime | date:'medium' }}<small>{{ appointment.endDateTime | date:'shortTime' }}</small></td>
                 <td>{{ formatServices(appointment.requestedServiceCodes) }}</td>
                 <td>{{ appointment.assignedTherapistName || ('client.appointments.awaitingAssignment' | translate) }}</td>
-                <td><span class="status" [attr.data-status]="appointment.status">{{ ('admin.status.' + appointment.status) | translate }}</span></td></tr>
+                <td><span class="status" [attr.data-status]="appointment.status">{{ ('admin.status.' + appointment.status) | translate }}</span></td>
+                <td class="appointment-actions">
+                  @if (appointment.status === 'REQUESTED') {
+                    <button type="button" class="button secondary" [disabled]="appointmentActionId() === appointment.id" (click)="beginAppointmentEdit(appointment)">{{ 'client.appointments.edit' | translate }}</button>
+                  }
+                  @if (appointment.status === 'REQUESTED' || appointment.status === 'ACCEPTED') {
+                    <button type="button" class="button secondary" [disabled]="appointmentActionId() === appointment.id" (click)="cancelAppointment(appointment)">{{ 'client.appointments.cancel' | translate }}</button>
+                  }
+                </td></tr>
+              @if (editingAppointmentId() === appointment.id) {
+                <tr class="appointment-edit-row"><td colspan="5">
+                  <fieldset class="service-picker"><legend>{{ 'client.appointments.editServices' | translate }}</legend>
+                    @for (service of services; track service.code) {
+                      <label class="service-choice"><input type="checkbox" [checked]="editServiceCodes().includes(service.code)" (change)="toggleEditService($event, service.code)" />
+                        <span>{{ serviceName(service.code) }} <small>{{ 'client.booking.serviceDuration' | translate:{minutes: service.minimumDuration} }}</small></span></label>
+                    }
+                  </fieldset>
+                  <div class="booking-fields">
+                    <label>{{ 'client.booking.start' | translate }}<input type="datetime-local" [value]="editStartDateTime()" (input)="editStartDateTime.set($any($event.target).value)" /></label>
+                    <label>{{ 'client.booking.end' | translate }}<input [value]="editEndDateTime()" readonly /></label>
+                  </div>
+                  <label class="notes-field">{{ 'client.booking.notes' | translate }}<textarea rows="2" [value]="editComments()" (input)="editComments.set($any($event.target).value)"></textarea></label>
+                  <div class="form-actions">
+                    <button type="button" class="button secondary" (click)="cancelEdit()">{{ 'client.appointments.discard' | translate }}</button>
+                    <button type="button" class="button primary" [disabled]="appointmentActionId() === appointment.id || !editServiceCodes().length || !editStartDateTime()" (click)="saveAppointmentEdit(appointment)">{{ 'client.appointments.save' | translate }}</button>
+                  </div>
+                </td></tr>
+              }
             }</tbody>
           </table></div>
         } @else { <p class="empty-state">{{ 'client.appointments.empty' | translate }}</p> }
