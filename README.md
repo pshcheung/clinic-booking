@@ -17,7 +17,7 @@ flowchart LR
   API -. traces .-> Zipkin[Zipkin]
 ```
 
-The API is the application boundary for clinic data. MongoDB stores application documents such as users, therapists, timeslots, appointments, and prescriptions. The currently exposed service-type list is assembled by `ApplicationDataService`. Keycloak handles browser sign-in and issues JWTs; the API acts as an OAuth2 resource server and checks the token issuer, audience, and mapped roles. MySQL appears in alternate/legacy database configurations; the root Compose Keycloak service runs in development mode and does not configure MySQL as its database.
+The API is the application boundary for clinic data. MongoDB stores application documents such as users, therapists, timeslots, and appointments. The currently exposed service-type list is assembled by `ApplicationDataService`. Keycloak handles browser sign-in and issues JWTs; the API acts as an OAuth2 resource server and checks the token issuer, audience, and mapped roles. MySQL appears in alternate/legacy database configurations; the root Compose Keycloak service runs in development mode and does not configure MySQL as its database.
 
 RabbitMQ, MailDev, Eureka, Spring Cloud Config, and Zipkin are supporting infrastructure in the repository. Eureka is used by the Config Server; the clinic API does not currently declare a Spring Cloud Config client dependency. These services are not all required for the basic calendar and availability flow. The root Compose file defines infrastructure containers; the Angular UI and clinic API are run separately during local development.
 
@@ -70,7 +70,7 @@ Employee access controls apply to therapist employee records stored by the appli
 The API is organized into familiar layers:
 
 - `controller/` exposes HTTP endpoints and applies route-level role rules.
-- `service/` implements registration, therapist, appointment, and application-data operations.
+- `service/` implements therapist, appointment, client, manager, and application-data operations.
 - `repository/` provides MongoDB access.
 - `model/` contains persisted domain objects.
 - `dto/` defines request and response shapes; `mapper/` converts between DTOs and models.
@@ -86,13 +86,10 @@ The main API runs under `clinic-booking-service` (port depends on the active Spr
 | Route | Purpose |
 | --- | --- |
 | `GET /api/public/application-data` | Public clinic metadata and available service types. |
-| `POST /registeruser` | Register a client/user. |
-| `POST /registerdoctor` | Register a therapist. |
-| `POST /loginuser`, `POST /logindoctor` | Legacy login endpoints retained in the API. The current UI sign-in flow uses Keycloak. |
-| `GET /api/v1/therapists/timeslots?startDate=YYYYMMDD&endDate=YYYYMMDD` | Get the authenticated therapist's timeslots for an inclusive date range. |
-| `GET /api/v1/therapists/appointments?startDate=YYYYMMDD&endDate=YYYYMMDD` | Get appointments for the authenticated therapist and date range. |
-| `POST /api/v1/therapists/timeslots` | Submit timeslots. |
-| `PUT /api/v1/therapists/timeslots/{id}` | Update a pending timeslot. |
+| `GET /api/v1/therapists/timeslots?sd=YYYYMMDD&ed=YYYYMMDD` | Get the authenticated therapist's timeslots for an inclusive date range. |
+| `GET /api/v1/therapists/appointments?sd=YYYYMMDD&ed=YYYYMMDD` | Get appointments for the authenticated therapist and date range. |
+| `POST /api/v1/therapists/timeslots` | Submit timeslots. Each `servicesToProvide` value is a service-code string, for example `"servicesToProvide": ["MASSAGE", "PHYSIO"]`. |
+| `PUT /api/v1/therapists/timeslots/{id}` | Update a pending timeslot using service-code strings in `servicesToProvide`; after a successful save the UI refreshes the displayed slot data. |
 | `GET /api/v1/admin/appointments?status=REQUESTED&page=0&size=25` | Page through appointments by status (maximum page size is 100). Admin and manager roles. |
 | `GET /api/v1/admin/appointments/eligible-therapists` | Find therapists with approved service-matching availability at the requested time. |
 | `PUT /api/v1/admin/appointments/{id}/assignment` | Assign an eligible therapist to a requested appointment and accept it. |
@@ -110,7 +107,7 @@ The main API runs under `clinic-booking-service` (port depends on the active Spr
 | `GET /api/v1/client/appointments/eligible-therapists` | Find therapists with eligible availability for selected services and a requested time. |
 | `GET /api/v1/client/profile`, `PUT /api/v1/client/profile` | Read or update the authenticated client's profile. |
 
-Admin lists are paginated to support large queues. Therapist assignment and walk-in/phone-in creation are checked against approved availability, requested service codes, and overlapping accepted appointments. The therapist routes are protected by role checks. See the controller annotations and `security/SecurityConfig.java` for the authoritative access rules and additional legacy endpoints.
+Admin lists are paginated to support large queues. Therapist assignment and walk-in/phone-in creation are checked against approved availability, requested service codes, and overlapping accepted appointments. The therapist routes are protected by role checks. See the active controller annotations and `security/SecurityConfig.java` for the authoritative access rules.
 
 ## Local development
 
@@ -186,5 +183,5 @@ Run the available tests with `mvn test` in `clinic-booking-service/` or `npm tes
 - Keep API date-range behavior consistent with the calendar's `YYYYMMDD` query parameters.
 - Add new public endpoints under `/api/public/` only when they should be accessible without a bearer token.
 - Keep English and French translation keys aligned when changing user-visible text.
-- The repository includes legacy endpoints and configuration alongside the current Keycloak/MongoDB path. Check the active controller, profile, and UI service before relying on older examples or comments.
+- The repository includes legacy configuration alongside the current Keycloak/MongoDB path. Check the active controller, profile, and UI service before relying on older examples or comments.
 - Do not commit passwords, client secrets, exported production data, or real patient information.
