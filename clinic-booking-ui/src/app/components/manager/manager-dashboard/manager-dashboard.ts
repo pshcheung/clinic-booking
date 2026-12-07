@@ -189,7 +189,7 @@ export class ManagerDashboard implements OnInit {
   fullName(person: ManagerEmployee | ManagerClient): string { return [person.firstName, person.lastName].filter(Boolean).join(' ') || '—'; }
   address(person: ManagerEmployee | ManagerClient): string { return [person.addressLine1, person.addressLine2, person.city, person.province].filter(Boolean).join(', ') || '—'; }
   employeeEnabled(person: ManagerEmployee): boolean {
-    return person.applicationAccessEnabled ?? person.status?.toUpperCase() !== 'DISABLED';
+    return person.applicationAccessEnabled !== false;
   }
   clientEnabled(person: ManagerClient): boolean { return person.applicationAccessEnabled !== false; }
 

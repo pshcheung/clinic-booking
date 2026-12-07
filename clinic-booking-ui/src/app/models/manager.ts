@@ -1,7 +1,7 @@
 export interface ManagerEmployee {
   id: string; subject?: string; firstName?: string; lastName?: string; emailAddress?: string;
   contactPhoneNumber?: string; gender?: string; birthDate?: string; addressLine1?: string;
-  addressLine2?: string; city?: string; province?: string; status?: string;
+  addressLine2?: string; city?: string; province?: string;
   yearsOfExperience?: number; description?: string; specializations: string[];
   applicationAccessEnabled?: boolean | null; applicationAccessHistory?: ApplicationAccessAuditEntry[];
 }
@@ -9,7 +9,7 @@ export interface ManagerEmployee {
 export interface ManagerClient {
   id: string; subject?: string; firstName?: string; lastName?: string; emailAddress?: string;
   contactPhoneNumber?: string; gender?: string; birthDate?: string; addressLine1?: string;
-  addressLine2?: string; city?: string; province?: string; status?: string;
+  addressLine2?: string; city?: string; province?: string;
   applicationAccessEnabled?: boolean | null; applicationAccessHistory?: ApplicationAccessAuditEntry[];
 }
 

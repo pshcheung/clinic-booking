@@ -1,6 +1,6 @@
 import {HttpClient} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
-import {Observable} from 'rxjs';
+import {map, Observable} from 'rxjs';
 import {environment} from '../../environments/environment';
 import {Therapist} from '../models/therapist';
 import {Client} from '../models/client';
@@ -100,7 +100,9 @@ export class TherapistService {
     const payload = slots.map(slot => ({...slot,
       startDateTime: this.toLocalDateTime(slot.startDateTime),
       endDateTime: this.toLocalDateTime(slot.endDateTime),
-      servicesToProvide: slot.servicesToProvide.map(service => service),
+      servicesToProvide: slot.servicesToProvide
+        .map(service => typeof service === 'string' ? service : service.code ?? service.id)
+        .filter((code): code is string => !!code),
     }));
     return this._http.post(`${NAV_URL}/api/v1/therapists/timeslots`, payload, {responseType: 'text'});
   }
@@ -113,7 +115,9 @@ export class TherapistService {
         .map(service => typeof service === 'string' ? service : service.code ?? service.id)
         .filter((code): code is string => !!code),
     };
-    return this._http.put<Timeslot>(`${NAV_URL}/api/v1/therapists/timeslots/${slot.id}`, payload);
+    return this._http.put<Timeslot>(`${NAV_URL}/api/v1/therapists/timeslots/${slot.id}`, payload).pipe(
+      map(() => slot),
+    );
   }
 
   private toLocalDateTime(value: Date): string {

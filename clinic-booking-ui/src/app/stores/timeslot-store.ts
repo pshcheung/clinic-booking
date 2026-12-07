@@ -78,10 +78,10 @@ export const TimeslotStore = signalStore(
     updateTimeslot(timeslot: Timeslot): Observable<Timeslot> {
       patchState(store, {isSaving: true, error: ''});
       return therapistService.updateTimeslot(timeslot).pipe(
-        map(normalizeTimeslot),
+        map(() => normalizeTimeslot(timeslot)),
         tap({
           next: updated => patchState(store, {
-            timeslots: store.timeslots().map(item => item.id === updated.id ? updated : item),
+            timeslots: store.timeslots().map(item => item.id === timeslot.id ? updated : item),
             isSaving: false,
           }),
           error: () => patchState(store, {isSaving: false, error: 'calendar.errors.update'}),

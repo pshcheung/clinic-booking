@@ -183,7 +183,9 @@ export class AddTimeslot {
       const slot = new Timeslot();
       slot.startDateTime = this.dateAtTime(date, period.start);
       slot.endDateTime = this.dateAtTime(date, period.end);
-      slot.servicesToProvide = services.map(service => ({...service}));
+      slot.servicesToProvide = services
+        .map(service => service.code ?? service.id)
+        .filter((code): code is string => !!code);
       slot.status = TimeslotStatus.PROPOSED;
       return slot;
     }));
