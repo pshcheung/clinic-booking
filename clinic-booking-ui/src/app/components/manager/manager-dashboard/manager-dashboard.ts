@@ -4,7 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {AdminDashboard} from '../../admin/admin-dashboard/admin-dashboard';
 import {LanguageService} from '../../../services/language.service';
-import {ManagerService} from '../../../services/manager.service';
+import {ManagerStore} from '../../../stores/manager.store';
 import {ApplicationAccessAction, ManagerBusinessReport, ManagerClient, ManagerEmployee} from '../../../models/manager';
 import {ManagerEmployeeUpdate} from '../../../models/manager';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
@@ -17,7 +17,7 @@ import {ApplicationDataStore} from '../../../stores/application-data.store';
   styleUrl: './manager-dashboard.scss',
 })
 export class ManagerDashboard implements OnInit {
-  private readonly manager = inject(ManagerService);
+  private readonly manager = inject(ManagerStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
   protected readonly title = signal('manager.dashboard.title');
   readonly section = signal<'operations' | 'reports' | 'employees' | 'clients'>('operations');

@@ -3,7 +3,7 @@ import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LanguageService} from '../../../services/language.service';
-import {AdminWorkflowService} from '../../../services/admin-workflow.service';
+import {AdminWorkflowStore} from '../../../stores/admin-workflow.store';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
 import {AdminAppointment, ClientAdminView, TimeslotAdminView, CreateAppointmentRequest, PagedResult, TherapistOption} from '../../../models/admin-workflow';
 
@@ -15,10 +15,10 @@ import {AdminAppointment, ClientAdminView, TimeslotAdminView, CreateAppointmentR
   styleUrl: './admin-dashboard.scss',
 })
 export class AdminDashboard implements OnInit {
-  private readonly workflow = inject(AdminWorkflowService);
+  private readonly adminWorkflowStore = inject(AdminWorkflowStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
   private readonly translations = inject(TranslateService);
-  protected readonly title = signal<string>('admin.dashboard.title');
+
   private appointmentRequestId = 0;
   private timeslotRequestId = 0;
   private clientRequestId = 0;
@@ -127,7 +127,7 @@ export class AdminDashboard implements OnInit {
     this.loading.set(true);
     this.error.set('');
     const fields = this.clientSearch();
-    this.workflow.searchClients(fields.firstName, fields.lastName, fields.phone, page, this.pageSize()).subscribe({
+    this.adminWorkflowStore.searchClients(fields.firstName, fields.lastName, fields.phone, page, this.pageSize()).subscribe({
       next: result => { if (requestId !== this.clientRequestId) return; this.clientsPage.set(result); this.loading.set(false); },
       error: () => { if (requestId !== this.clientRequestId) return; this.error.set('admin.errors.loadClients'); this.loading.set(false); },
     });
@@ -146,7 +146,7 @@ export class AdminDashboard implements OnInit {
   loadClientAppointments(page = this.clientAppointmentsPage()?.number ?? 0): void {
     const client = this.selectedClient(); if (!client) return;
     this.loading.set(true); this.error.set('');
-    this.workflow.getClientAppointments(client, this.clientAppointmentPeriod(), page, this.pageSize()).subscribe({
+    this.adminWorkflowStore.getClientAppointments(client, this.clientAppointmentPeriod(), page, this.pageSize()).subscribe({
       next: result => { this.clientAppointmentsPage.set(result); this.loading.set(false); },
       error: () => { this.error.set('admin.errors.loadAppointments'); this.loading.set(false); },
     });
@@ -176,7 +176,7 @@ export class AdminDashboard implements OnInit {
     const requestId = ++this.appointmentRequestId;
     this.loading.set(true);
     this.error.set('');
-    this.workflow.getAppointments(this.appointmentStatus(), page, this.pageSize()).subscribe({
+    this.adminWorkflowStore.getAppointments(this.appointmentStatus(), page, this.pageSize()).subscribe({
       next: result => {
         if (requestId !== this.appointmentRequestId) return;
         if (!result.content.length && page > 0 && result.totalPages > 0 && page >= result.totalPages) {
@@ -198,7 +198,7 @@ export class AdminDashboard implements OnInit {
     const requestId = ++this.timeslotRequestId;
     this.loading.set(true);
     this.error.set('');
-    this.workflow.getTimeslots(this.timeslotStatus(), page, this.pageSize()).subscribe({
+    this.adminWorkflowStore.getTimeslots(this.timeslotStatus(), page, this.pageSize()).subscribe({
       next: result => {
         if (requestId !== this.timeslotRequestId) return;
         if (!result.content.length && page > 0 && result.totalPages > 0 && page >= result.totalPages) {
@@ -222,7 +222,7 @@ export class AdminDashboard implements OnInit {
     this.selectedTherapist.set('');
     this.findingTherapists.set(true);
     this.error.set('');
-    this.workflow.getEligibleTherapists(
+    this.adminWorkflowStore.getEligibleTherapists(
       appointment.requestedServiceCodes,
       appointment.startDateTime,
       appointment.endDateTime,
@@ -237,7 +237,7 @@ export class AdminDashboard implements OnInit {
     if (!subject) return;
     this.busyId.set(appointment.id);
     this.error.set('');
-    this.workflow.assignAppointment(appointment.id, subject).subscribe({
+    this.adminWorkflowStore.assignAppointment(appointment.id, subject).subscribe({
       next: () => {
         this.busyId.set('');
         this.assigningAppointment.set(null);
@@ -251,7 +251,7 @@ export class AdminDashboard implements OnInit {
   updateAppointmentStatus(appointment: AdminAppointment, status: 'COMPLETED' | 'UNATTENDED'): void {
     this.busyId.set(appointment.id);
     this.error.set('');
-    this.workflow.updateAppointmentStatus(appointment.id, status).subscribe({
+    this.adminWorkflowStore.updateAppointmentStatus(appointment.id, status).subscribe({
       next: () => {
         this.busyId.set('');
         this.success.set(status === 'COMPLETED' ? 'admin.messages.appointmentCompleted' : 'admin.messages.appointmentUnattended');
@@ -264,7 +264,7 @@ export class AdminDashboard implements OnInit {
   decideTimeslot(timeslot: TimeslotAdminView, decision: 'ACCEPTED' | 'REJECTED'): void {
     this.busyId.set(timeslot.id);
     this.error.set('');
-    this.workflow.decideTimeslot(timeslot.id, decision).subscribe({
+    this.adminWorkflowStore.decideTimeslot(timeslot.id, decision).subscribe({
       next: () => {
         this.busyId.set('');
         this.selectedTimeslot.set(null);
@@ -302,7 +302,7 @@ export class AdminDashboard implements OnInit {
     if (!timeslot || !edit.serviceCodes.length || !edit.startDateTime || !edit.endDateTime) return;
     this.busyId.set(timeslot.id);
     this.error.set('');
-    this.workflow.updateTimeslot(timeslot.id, {
+    this.adminWorkflowStore.updateTimeslot(timeslot.id, {
       serviceCodes: edit.serviceCodes,
       startDateTime: this.fromLocalInput(edit.startDateTime),
       endDateTime: this.fromLocalInput(edit.endDateTime),
@@ -342,7 +342,7 @@ export class AdminDashboard implements OnInit {
     this.walkInTherapistOptions.set([]);
     this.walkInSelectedTherapist.set('');
     this.error.set('');
-    this.workflow.getEligibleTherapists(
+    this.adminWorkflowStore.getEligibleTherapists(
       this.walkInForm.requestedServiceCodes,
       this.apiDateTime(this.walkInForm.startDateTime),
       this.apiDateTime(this.walkInForm.endDateTime),
@@ -383,7 +383,7 @@ export class AdminDashboard implements OnInit {
       startDateTime: this.apiDateTime(this.walkInForm.startDateTime),
       endDateTime: this.apiDateTime(this.walkInForm.endDateTime),
     };
-    this.workflow.createAppointment(payload).subscribe({
+    this.adminWorkflowStore.createAppointment(payload).subscribe({
       next: () => {
         this.busyId.set('');
         this.success.set('admin.messages.walkInCreated');

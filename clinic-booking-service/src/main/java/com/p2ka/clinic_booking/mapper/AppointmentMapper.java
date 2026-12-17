@@ -3,14 +3,13 @@ package com.p2ka.clinic_booking.mapper;
 import com.p2ka.clinic_booking.dto.AppointmentDto;
 import com.p2ka.clinic_booking.model.Appointment;
 import com.p2ka.clinic_booking.model.Therapist;
-import org.bson.types.ObjectId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.Named;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
-public interface AppointmentMapper {
+public interface AppointmentMapper extends ObjectIdMapper {
     @Mapping(target = "id", source = "id", qualifiedByName = "objectIdToString")
     @Mapping(target = "startDateTime", source = "startDateTime")
     @Mapping(target = "endDateTime", source = "endDateTime")
@@ -35,16 +34,6 @@ public interface AppointmentMapper {
     @Mapping(target = "lastUpdatedDateTime", ignore = true)
     @Mapping(target = "lastUpdatedBy", ignore = true)
     Appointment toModel(AppointmentDto appointmentDto);
-
-    @Named("objectIdToString")
-    default String objectIdToString(ObjectId id) {
-        return id == null ? null : id.toHexString();
-    }
-
-    @Named("stringToObjectId")
-    default ObjectId stringToObjectId(String id) {
-        return id == null || id.isBlank() ? null : new ObjectId(id);
-    }
 
     @Named("therapistToId")
     default String therapistToId(Therapist therapist) {

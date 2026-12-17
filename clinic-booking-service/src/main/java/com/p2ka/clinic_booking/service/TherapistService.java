@@ -7,7 +7,6 @@ import com.p2ka.clinic_booking.model.ServiceType;
 import com.p2ka.clinic_booking.model.Therapist;
 import com.p2ka.clinic_booking.model.Timeslot;
 import com.p2ka.clinic_booking.model.Appointment;
-import com.p2ka.clinic_booking.repository.BookingRepository;
 import com.p2ka.clinic_booking.repository.TherapistRepository;
 import com.p2ka.clinic_booking.repository.TimeslotRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +30,6 @@ public class TherapistService {
     private TherapistRepository therapistRepository;
     @Autowired
     private TimeslotRepository timeSlotRepository;
-    @Autowired
-    private BookingRepository bookingRepository;
     @Autowired
     private TimeslotMapper timeslotMapper;
     @Autowired

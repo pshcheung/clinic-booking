@@ -3,7 +3,7 @@ import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LanguageService} from '../../../services/language.service';
-import {ClientPortalService} from '../../../services/client-portal.service';
+import {ClientPortalStore} from '../../../stores/client-portal.store';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
 import {AdminAppointment, PagedResult, TherapistOption} from '../../../models/client-portal';
 import {ClientProfile} from '../../../models/client-portal';
@@ -16,7 +16,7 @@ import {ClientProfile} from '../../../models/client-portal';
   styleUrl: './client-dashboard.scss',
 })
 export class ClientDashboard implements OnInit {
-  private readonly portal = inject(ClientPortalService);
+  private readonly portal = inject(ClientPortalStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
   private readonly translations = inject(TranslateService);
   protected readonly title = signal('client.dashboard.title');
