@@ -63,8 +63,8 @@ export class AdminWorkflowService {
     return this.http.put<AdminAppointment>(`${this.baseUrl}/appointments/${id}/status`, {status});
   }
 
-  decideTimeslot(id: string, decision: 'ACCEPTED' | 'REJECTED'): Observable<TimeslotAdminView> {
-    return this.http.put<TimeslotAdminView>(`${this.baseUrl}/timeslots/${id}/decision`, {decision});
+  decideTimeslot(id: string, decision: 'ACCEPTED' | 'REJECTED', serviceCodes?: string[]): Observable<TimeslotAdminView> {
+    return this.http.put<TimeslotAdminView>(`${this.baseUrl}/timeslots/${id}/decision`, {decision, serviceCodes});
   }
 
   updateTimeslot(id: string, changes: UpdateAdminTimeslotRequest): Observable<TimeslotAdminView> {

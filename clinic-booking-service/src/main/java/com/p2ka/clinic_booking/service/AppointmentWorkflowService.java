@@ -96,7 +96,7 @@ public class AppointmentWorkflowService {
                 .filter(a -> email != null && !email.isBlank() && a.getRequestedBy() != null && email.equalsIgnoreCase(a.getRequestedBy().getEmailAddress())
                         || phone != null && !phone.isBlank() && a.getRequestedBy() != null && phone.equals(a.getRequestedBy().getContactPhoneNumber())
                         || name != null && !name.isBlank() && name.equalsIgnoreCase(clientName(a.getRequestedBy())))
-                .filter(a -> a.getStartDateTime() != null && (future ? !a.getStartDateTime().isBefore(now) : a.getStartDateTime().isBefore(now)))
+                .filter(a -> a.getStartDateTime() != null && (future != a.getStartDateTime().isBefore(now)))
                 .sorted(Comparator.comparing(Appointment::getStartDateTime, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(this::toAdminDto).toList();
         if (!future) { result = new ArrayList<>(result); Collections.reverse(result); }
@@ -134,7 +134,7 @@ public class AppointmentWorkflowService {
         List<AdminAppointmentDto> results = appointmentsRepository.findAll().stream()
                 .filter(appointment -> subject.equals(appointment.getClientSubject()))
                 .filter(appointment -> appointment.getStartDateTime() != null
-                        && (future ? !appointment.getStartDateTime().isBefore(now) : appointment.getStartDateTime().isBefore(now)))
+                        && (future != appointment.getStartDateTime().isBefore(now)))
                 .sorted(Comparator.comparing(Appointment::getStartDateTime,
                         future ? Comparator.naturalOrder() : Comparator.reverseOrder()))
                 .map(this::toAdminDto).toList();
@@ -279,7 +279,7 @@ public class AppointmentWorkflowService {
         return toAdminDto(appointmentsRepository.save(appointment));
     }
 
-    public TimeslotAdminView decideTimeslot(String id, String decision) {
+    public TimeslotAdminView decideTimeslot(String id, String decision, List<String> serviceCodes) {
         ObjectId objectId = parseId(id);
         Timeslot timeslot = timeslotRepository.findById(objectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Timeslot not found"));
@@ -289,6 +289,12 @@ public class AppointmentWorkflowService {
         Timeslot.TimeslotStatus newStatus = parseTimeslotStatus(decision);
         if (newStatus != Timeslot.TimeslotStatus.ACCEPTED && newStatus != Timeslot.TimeslotStatus.REJECTED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Decision must be ACCEPTED or REJECTED");
+        }
+        if (serviceCodes != null) {
+            if (newStatus != Timeslot.TimeslotStatus.ACCEPTED) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Services can only be changed on approval");
+            }
+            timeslot.setServicesToProvide(resolveServices(serviceCodes));
         }
         timeslot.setStatus(newStatus);
         return toAdminDto(timeslotRepository.save(timeslot));
@@ -302,16 +308,21 @@ public class AppointmentWorkflowService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only proposed timeslots can be updated");
         }
         validateAppointmentWindow(changes.startDateTime(), changes.endDateTime());
-        List<String> serviceCodes = normalizeServiceCodes(changes.serviceCodes());
+        List<ServiceType> services = resolveServices(changes.serviceCodes());
+        timeslot.setStartDateTime(changes.startDateTime());
+        timeslot.setEndDateTime(changes.endDateTime());
+        timeslot.setServicesToProvide(services);
+        return toAdminDto(timeslotRepository.save(timeslot));
+    }
+
+    private List<ServiceType> resolveServices(List<String> codes) {
+        List<String> serviceCodes = normalizeServiceCodes(codes);
         List<ServiceType> services = applicationDataService.getServiceTypes().stream()
                 .filter(service -> serviceCodes.contains(service.getCode())).toList();
         if (services.size() != serviceCodes.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown service code");
         }
-        timeslot.setStartDateTime(changes.startDateTime());
-        timeslot.setEndDateTime(changes.endDateTime());
-        timeslot.setServicesToProvide(services);
-        return toAdminDto(timeslotRepository.save(timeslot));
+        return services;
     }
 
     private Therapist requireEligibleTherapist(
@@ -354,7 +365,7 @@ public class AppointmentWorkflowService {
     }
 
     private PageRequest pageable(int page, int size) {
-        return PageRequest.of(Math.max(page, 0), Math.max(1, Math.min(size, 100)),
+        return PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100),
                 Sort.by(Sort.Direction.ASC, "startDateTime")
                         .and(Sort.by(Sort.Direction.ASC, "id")));
     }
@@ -410,7 +421,7 @@ public class AppointmentWorkflowService {
     private TimeslotAdminView toAdminDto(Timeslot timeslot) {
         Therapist therapist = timeslot.getTherapist();
         List<String> serviceCodes = timeslot.getServicesToProvide() == null ? List.of()
-                : timeslot.getServicesToProvide().stream().map(service -> service.getCode()).filter(Objects::nonNull).toList();
+                : timeslot.getServicesToProvide().stream().map(ServiceType::getCode).filter(Objects::nonNull).toList();
         return new TimeslotAdminView(
                 timeslot.getId() == null ? null : timeslot.getId().toHexString(),
                 therapist == null ? null : therapist.getSubject(), therapist == null ? null : therapistName(therapist),

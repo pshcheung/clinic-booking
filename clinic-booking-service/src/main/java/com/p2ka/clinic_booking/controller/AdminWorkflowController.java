@@ -101,7 +101,7 @@ public class AdminWorkflowController {
     @PutMapping("/timeslots/{id}/decision")
     public TimeslotAdminView decideTimeslot(
             @PathVariable("id") String id, @Valid @RequestBody TimeslotDecisionDto request) {
-        return workflowService.decideTimeslot(id, request.decision());
+        return workflowService.decideTimeslot(id, request.decision(), request.serviceCodes());
     }
 
     @PutMapping("/timeslots/{id}")

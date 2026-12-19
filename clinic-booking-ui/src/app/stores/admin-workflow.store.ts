@@ -22,7 +22,7 @@ export const AdminWorkflowStore = signalStore(
       assignAppointment: (id: string, subject: string) => track(api.assignAppointment(id, subject)),
       createAppointment: (request: CreateAppointmentRequest) => track(api.createAppointment(request)),
       updateAppointmentStatus: (id: string, status: 'COMPLETED' | 'UNATTENDED') => track(api.updateAppointmentStatus(id, status)),
-      decideTimeslot: (id: string, decision: 'ACCEPTED' | 'REJECTED') => track(api.decideTimeslot(id, decision)),
+      decideTimeslot: (id: string, decision: 'ACCEPTED' | 'REJECTED', serviceCodes?: string[]) => track(api.decideTimeslot(id, decision, serviceCodes)),
       updateTimeslot: (id: string, changes: UpdateAdminTimeslotRequest) => track(api.updateTimeslot(id, changes)),
     };
   }),

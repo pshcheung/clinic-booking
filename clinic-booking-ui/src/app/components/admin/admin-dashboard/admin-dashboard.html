@@ -349,7 +349,7 @@
               @if (timeslot.status === 'PROPOSED') {
                 <button type="button" class="button secondary" [disabled]="busyId() === timeslot.id || !timeslotEdit().serviceCodes.length" (click)="saveTimeslot()">{{ 'admin.timeslots.update' | translate }}</button>
                 <button type="button" class="button danger" [disabled]="busyId() === timeslot.id" (click)="decideTimeslot(timeslot, 'REJECTED')">{{ 'admin.timeslots.reject' | translate }}</button>
-                <button type="button" class="button primary" [disabled]="busyId() === timeslot.id" (click)="decideTimeslot(timeslot, 'ACCEPTED')">{{ 'admin.timeslots.approve' | translate }}</button>
+                <button type="button" class="button primary" [disabled]="busyId() === timeslot.id || !timeslotEdit().serviceCodes.length" (click)="decideTimeslot(timeslot, 'ACCEPTED')">{{ 'admin.timeslots.approve' | translate }}</button>
               }
             </footer>
           </section>

@@ -1,23 +1,19 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
-import { TherapistDashboard } from './therapist-dashboard';
+import {TestBed} from '@angular/core/testing';
+import {provideRouter} from '@angular/router';
+import {provideTranslateService} from '@ngx-translate/core';
+import {TherapistDashboard} from './therapist-dashboard';
 
 describe('TherapistDashboard', () => {
-  let component: TherapistDashboard;
-  let fixture: ComponentFixture<TherapistDashboard>;
-
-  beforeEach(async () => {
+  it('provides navigation to the calendar and availability editor', async () => {
     await TestBed.configureTestingModule({
-      imports: [TherapistDashboard]
-    })
-    .compileComponents();
-
-    fixture = TestBed.createComponent(TherapistDashboard);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+      imports: [TherapistDashboard],
+      providers: [provideRouter([]), provideTranslateService()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TherapistDashboard);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('a[href="/therapist"]')).toBeTruthy();
+    expect(root.querySelector('a[href="/therapist/add-timeslot"]')).toBeTruthy();
+    expect(root.querySelector('router-outlet')).toBeTruthy();
   });
 });

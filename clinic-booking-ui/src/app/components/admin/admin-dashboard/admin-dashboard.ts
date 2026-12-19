@@ -262,9 +262,12 @@ export class AdminDashboard implements OnInit {
   }
 
   decideTimeslot(timeslot: TimeslotAdminView, decision: 'ACCEPTED' | 'REJECTED'): void {
+    const serviceCodes = decision === 'ACCEPTED' && this.selectedTimeslot()?.id === timeslot.id
+      ? this.timeslotEdit().serviceCodes : undefined;
+    if (serviceCodes && !serviceCodes.length) return;
     this.busyId.set(timeslot.id);
     this.error.set('');
-    this.adminWorkflowStore.decideTimeslot(timeslot.id, decision).subscribe({
+    this.adminWorkflowStore.decideTimeslot(timeslot.id, decision, serviceCodes).subscribe({
       next: () => {
         this.busyId.set('');
         this.selectedTimeslot.set(null);
