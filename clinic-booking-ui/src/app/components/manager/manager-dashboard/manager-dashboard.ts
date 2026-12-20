@@ -18,7 +18,7 @@ import {ApplicationDataStore} from '../../../stores/application-data.store';
 export class ManagerDashboard implements OnInit {
   private readonly manager = inject(ManagerStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
-  protected readonly title = signal('manager.dashboard.title');
+
   readonly section = signal<'operations' | 'reports' | 'employees' | 'clients'>('operations');
   readonly employees = signal<ManagerEmployee[]>([]);
   readonly employeeFirstNameInput = signal('');

@@ -1,5 +1,5 @@
 <div class="manager-page">
-  <header class="manager-header"><div><p class="eyebrow">{{ 'manager.dashboard.eyebrow' | translate }}</p><h1>{{ title() | translate }}</h1><p>{{ 'manager.dashboard.intro' | translate }}</p></div></header>
+  <header class="manager-header"><div><p class="eyebrow">{{ 'manager.dashboard.eyebrow' | translate }}</p><h1>{{ 'manager.dashboard.title' | translate }}</h1><p>{{ 'manager.dashboard.intro' | translate }}</p></div></header>
   @if (error()) { <p class="feedback error" role="alert">{{ error() | translate }}</p> }
   @if (success()) { <p class="feedback success" role="status">{{ success() | translate }}</p> }
   <nav class="section-tabs" role="tablist" [attr.aria-label]="'manager.dashboard.sections' | translate">
