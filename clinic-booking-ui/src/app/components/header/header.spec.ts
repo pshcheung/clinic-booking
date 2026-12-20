@@ -4,7 +4,7 @@ import {provideRouter} from '@angular/router';
 import {provideTranslateService} from '@ngx-translate/core';
 import Keycloak from 'keycloak-js';
 import {KEYCLOAK_EVENT_SIGNAL, KeycloakEventType} from 'keycloak-angular';
-import {LanguageService} from '../../services/language.service';
+import {LocalizationService} from '../../services/localization.service';
 import {Header} from './header';
 
 describe('Header', () => {
@@ -16,7 +16,7 @@ describe('Header', () => {
       providers: [provideRouter([]), provideTranslateService(),
         {provide: Keycloak, useValue: {hasResourceRole: () => false, hasRealmRole: () => false, logout: vi.fn()}},
         {provide: KEYCLOAK_EVENT_SIGNAL, useValue: events},
-        {provide: LanguageService, useValue: language}],
+        {provide: LocalizationService, useValue: language}],
     }).compileComponents();
     const fixture = TestBed.createComponent(Header);
     fixture.detectChanges();

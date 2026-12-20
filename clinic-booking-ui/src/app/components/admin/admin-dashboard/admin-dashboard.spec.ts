@@ -3,7 +3,6 @@ import {TestBed} from '@angular/core/testing';
 import {provideTranslateService} from '@ngx-translate/core';
 import {of, throwError} from 'rxjs';
 import {TimeslotAdminView} from '../../../models/admin-workflow';
-import {LanguageService} from '../../../services/language.service';
 import {AdminWorkflowStore} from '../../../stores/admin-workflow.store';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
 import {AdminDashboard} from './admin-dashboard';
@@ -25,7 +24,6 @@ describe('AdminDashboard timeslot review', () => {
       imports: [AdminDashboard],
       providers: [
         provideTranslateService(),
-        {provide: LanguageService, useValue: {setPageTitle: vi.fn()}},
         {provide: AdminWorkflowStore, useValue: api},
         {provide: ApplicationDataStore, useValue: {applicationData: signal({
           availableServices: [{code: 'A', name: 'A'}, {code: 'B', name: 'B'}],

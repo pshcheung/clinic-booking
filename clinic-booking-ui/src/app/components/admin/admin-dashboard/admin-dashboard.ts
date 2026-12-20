@@ -2,7 +2,6 @@ import {DatePipe} from '@angular/common';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {LanguageService} from '../../../services/language.service';
 import {AdminWorkflowStore} from '../../../stores/admin-workflow.store';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
 import {AdminAppointment, ClientAdminView, TimeslotAdminView, CreateAppointmentRequest, PagedResult, TherapistOption} from '../../../models/admin-workflow';
@@ -61,10 +60,6 @@ export class AdminDashboard implements OnInit {
     comments: '',
     source: 'WALK_IN',
   };
-
-  constructor() {
-    inject(LanguageService).setPageTitle('admin.dashboard.documentTitle');
-  }
 
   ngOnInit(): void {
     this.loadAppointments();

@@ -2,7 +2,6 @@ import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {provideTranslateService} from '@ngx-translate/core';
 import {of} from 'rxjs';
-import {LanguageService} from '../../../services/language.service';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
 import {ClientPortalStore} from '../../../stores/client-portal.store';
 import {ClientDashboard} from './client-dashboard';
@@ -12,7 +11,6 @@ describe('ClientDashboard booking', () => {
     await TestBed.configureTestingModule({
       imports: [ClientDashboard],
       providers: [provideTranslateService(),
-        {provide: LanguageService, useValue: {setPageTitle: vi.fn()}},
         {provide: ClientPortalStore, useValue: {getProfile: () => of({}), getAppointments: () => of({content: []})}},
         {provide: ApplicationDataStore, useValue: {applicationData: signal({availableServices: [
           {code: 'A', minimumDuration: 30}, {code: 'B', minimumDuration: 45},

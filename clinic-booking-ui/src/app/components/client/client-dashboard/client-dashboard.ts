@@ -2,7 +2,6 @@ import {DatePipe} from '@angular/common';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {LanguageService} from '../../../services/language.service';
 import {ClientPortalStore} from '../../../stores/client-portal.store';
 import {ApplicationDataStore} from '../../../stores/application-data.store';
 import {AdminAppointment, PagedResult, TherapistOption} from '../../../models/client-portal';
@@ -16,10 +15,10 @@ import {ClientProfile} from '../../../models/client-portal';
   styleUrl: './client-dashboard.scss',
 })
 export class ClientDashboard implements OnInit {
-  private readonly portal = inject(ClientPortalStore);
+  private readonly clientPortalStore = inject(ClientPortalStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
   private readonly translations = inject(TranslateService);
-  protected readonly title = signal('client.dashboard.title');
+
   readonly section = signal<'book' | 'appointments' | 'profile'>('book');
   readonly profile = signal<ClientProfile>(this.emptyProfile());
   readonly appointments = signal<PagedResult<AdminAppointment> | null>(null);
@@ -42,10 +41,6 @@ export class ClientDashboard implements OnInit {
   readonly editStartDateTime = signal('');
   readonly editComments = signal('');
   readonly appointmentActionId = signal<string | null>(null);
-
-  constructor() {
-    inject(LanguageService).setPageTitle('client.dashboard.documentTitle');
-  }
 
   ngOnInit(): void {
     this.loadProfile();
@@ -112,7 +107,7 @@ export class ClientDashboard implements OnInit {
     this.lookingForTherapists.set(true);
     this.therapistLookupComplete.set(false);
     this.error.set('');
-    this.portal.getEligibleTherapists(this.selectedServices(), this.apiDateTime(this.startDateTime()), this.endDateTime)
+    this.clientPortalStore.getEligibleTherapists(this.selectedServices(), this.apiDateTime(this.startDateTime()), this.endDateTime)
       .subscribe({
         next: options => { this.therapistOptions.set(options); this.therapistLookupComplete.set(true); this.lookingForTherapists.set(false); },
         error: () => { this.error.set('client.errors.therapists'); this.lookingForTherapists.set(false); },
@@ -124,7 +119,7 @@ export class ClientDashboard implements OnInit {
     this.bookingLoading.set(true);
     this.error.set('');
     this.success.set('');
-    this.portal.requestAppointment({
+    this.clientPortalStore.requestAppointment({
       requestedServiceCodes: this.selectedServices(),
       startDateTime: this.apiDateTime(this.startDateTime()),
       endDateTime: this.endDateTime,
@@ -149,7 +144,7 @@ export class ClientDashboard implements OnInit {
   loadAppointments(page = 0): void {
     this.loading.set(true);
     this.error.set('');
-    this.portal.getAppointments(this.period(), page, this.pageSize()).subscribe({
+    this.clientPortalStore.getAppointments(this.period(), page, this.pageSize()).subscribe({
       next: result => { this.appointments.set(result); this.loading.set(false); },
       error: () => { this.error.set('client.errors.appointments'); this.loading.set(false); },
     });
@@ -200,7 +195,7 @@ export class ClientDashboard implements OnInit {
     if (!this.editStartDateTime() || !endDateTime || !this.editServiceCodes().length) return;
     this.appointmentActionId.set(appointment.id);
     this.error.set('');
-    this.portal.updateAppointment(appointment.id, {
+    this.clientPortalStore.updateAppointment(appointment.id, {
       requestedServiceCodes: this.editServiceCodes(),
       startDateTime: this.apiDateTime(this.editStartDateTime()),
       endDateTime,
@@ -222,7 +217,7 @@ export class ClientDashboard implements OnInit {
     if (appointment.status !== 'REQUESTED' && appointment.status !== 'ACCEPTED') return;
     this.appointmentActionId.set(appointment.id);
     this.error.set('');
-    this.portal.cancelAppointment(appointment.id).subscribe({
+    this.clientPortalStore.cancelAppointment(appointment.id).subscribe({
       next: () => {
         this.appointmentActionId.set(null);
         this.loadAppointments(this.appointments()?.number ?? 0);
@@ -240,7 +235,7 @@ export class ClientDashboard implements OnInit {
 
   loadProfile(): void {
     this.loading.set(true);
-    this.portal.getProfile().subscribe({
+    this.clientPortalStore.getProfile().subscribe({
       next: profile => { this.profile.set({...this.emptyProfile(), ...profile}); this.loading.set(false); },
       error: () => { this.error.set('client.errors.profile'); this.loading.set(false); },
     });
@@ -250,7 +245,7 @@ export class ClientDashboard implements OnInit {
     this.saving.set(true);
     this.error.set('');
     this.success.set('');
-    this.portal.updateProfile(this.profile()).subscribe({
+    this.clientPortalStore.updateProfile(this.profile()).subscribe({
       next: profile => { this.profile.set({...this.emptyProfile(), ...profile}); this.saving.set(false); this.success.set('client.messages.profileSaved'); },
       error: () => { this.saving.set(false); this.error.set('client.errors.saveProfile'); },
     });

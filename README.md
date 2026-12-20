@@ -154,6 +154,48 @@ npm start
 
 Open [http://localhost:4200](http://localhost:4200). The development UI calls the API at `http://localhost:8088` and Keycloak at `http://localhost:8080`. The UI loads application metadata during startup, so start the API first.
 
+## Entity state diagrams
+
+These diagrams show transitions supported by the current workflow. A terminal
+state has no further transition exposed by that workflow.
+
+### Appointment
+
+```mermaid
+stateDiagram-v2
+  [*] --> REQUESTED: Online request
+  [*] --> ACCEPTED: Admin creates walk-in or phone-in
+  REQUESTED --> REQUESTED: Client edits request
+  REQUESTED --> ACCEPTED: Admin or manager assigns eligible therapist
+  REQUESTED --> CANCELLED: Client cancels
+  ACCEPTED --> CANCELLED: Client cancels
+  ACCEPTED --> COMPLETED: Admin or manager marks completed
+  ACCEPTED --> UNATTENDED: Admin or manager marks unattended
+  CANCELLED --> [*]
+  COMPLETED --> [*]
+  UNATTENDED --> [*]
+  state REJECTED
+  note right of REJECTED
+    Defined in the enum, with no
+    current workflow transition.
+  end note
+```
+
+### Timeslot
+
+```mermaid
+stateDiagram-v2
+  [*] --> PROPOSED: Therapist submits availability
+  PROPOSED --> PROPOSED: Therapist or reviewer edits
+  PROPOSED --> ACCEPTED: Admin or manager approves
+  PROPOSED --> REJECTED: Admin or manager rejects
+  ACCEPTED --> [*]
+  REJECTED --> [*]
+```
+
+Reviewers can change the service list during approval. Only proposed
+timeslots can be edited or reviewed.
+
 ## Build and tests
 
 Build the Spring Boot API from `clinic-booking-service/`:

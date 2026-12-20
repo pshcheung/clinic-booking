@@ -3,7 +3,6 @@ import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {AdminDashboard} from '../../admin/admin-dashboard/admin-dashboard';
-import {LanguageService} from '../../../services/language.service';
 import {ManagerStore} from '../../../stores/manager.store';
 import {ApplicationAccessAction, ManagerBusinessReport, ManagerClient, ManagerEmployee} from '../../../models/manager';
 import {ManagerEmployeeUpdate} from '../../../models/manager';
@@ -53,7 +52,6 @@ export class ManagerDashboard implements OnInit {
   readonly startDate = signal(this.firstOfMonth());
   readonly endDate = signal(this.today());
 
-  constructor() { inject(LanguageService).setPageTitle('manager.dashboard.documentTitle'); }
   ngOnInit(): void { }
 
   get services() { return this.applicationDataStore.applicationData()?.availableServices ?? []; }

@@ -2,7 +2,7 @@ import {DatePipe, NgClass} from '@angular/common';
 import {Component, OnInit, inject, signal, computed} from '@angular/core';
 import {form, FormField, FormRoot, required} from '@angular/forms/signals';
 import {TranslatePipe} from '@ngx-translate/core';
-import {LanguageService} from '../../../services/language.service';
+import {LocalizationService} from '../../../services/localization.service';
 import {CdkTrapFocus} from '@angular/cdk/a11y';
 import {Timeslot, TimeslotStatus} from '../../../models/timeslot';
 import {ServiceType} from '../../../models/service-type';
@@ -20,11 +20,8 @@ import {ApplicationDataStore} from '../../../stores/application-data.store';
 export class TimeslotCalendar implements OnInit {
   protected readonly timeslotStore = inject(TimeslotStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
-  readonly languageService = inject(LanguageService);
+  readonly localizationService = inject(LocalizationService);
 
-  constructor() {
-    this.languageService.setPageTitle('calendar.documentTitle');
-  }
   readonly slots = this.timeslotStore.timeslots;
   readonly appointments = this.timeslotStore.appointments;
   readonly month = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -59,7 +56,7 @@ export class TimeslotCalendar implements OnInit {
   }
 
   get locale(): string {
-    return this.languageService.currentLanguage() === 'fr' ? 'fr-CA' : 'en-CA';
+    return this.localizationService.currentLanguage() === 'fr' ? 'fr-CA' : 'en-CA';
   }
 
   get calendarWeeks(): Date[][] {

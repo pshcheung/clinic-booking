@@ -5,7 +5,7 @@ import {provideTranslateService} from '@ngx-translate/core';
 import {App} from './app';
 import {Header} from './components/header/header';
 import {Footer} from './components/footer/footer';
-import {LanguageService} from './services/language.service';
+import {LocalizationService} from './services/localization.service';
 
 @Component({selector: 'app-header', template: ''})
 class HeaderStub {}
@@ -16,7 +16,7 @@ describe('App layout', () => {
   it('provides a skip link and main region for routed content', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideTranslateService(), {provide: LanguageService, useValue: {}}],
+      providers: [provideRouter([]), provideTranslateService(), {provide: LocalizationService, useValue: {}}],
     }).overrideComponent(App, {
       remove: {imports: [Header, Footer]}, add: {imports: [HeaderStub, FooterStub]},
     }).compileComponents();
