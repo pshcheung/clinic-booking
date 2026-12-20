@@ -2,7 +2,7 @@ import {DatePipe, NgClass} from '@angular/common';
 import {Component, OnInit, inject, signal, computed} from '@angular/core';
 import {form, FormField, FormRoot, required} from '@angular/forms/signals';
 import {TranslatePipe} from '@ngx-translate/core';
-import {LanguageService} from '../../../services/language.service';
+import {LocalizationService} from '../../../services/localization.service';
 import {CdkTrapFocus} from '@angular/cdk/a11y';
 import {Timeslot, TimeslotStatus} from '../../../models/timeslot';
 import {ServiceType} from '../../../models/service-type';
@@ -20,11 +20,8 @@ import {ApplicationDataStore} from '../../../stores/application-data.store';
 export class TimeslotCalendar implements OnInit {
   protected readonly timeslotStore = inject(TimeslotStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
-  readonly languageService = inject(LanguageService);
+  readonly localizationService = inject(LocalizationService);
 
-  constructor() {
-    this.languageService.setPageTitle('calendar.documentTitle');
-  }
   readonly slots = this.timeslotStore.timeslots;
   readonly appointments = this.timeslotStore.appointments;
   readonly month = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -59,7 +56,7 @@ export class TimeslotCalendar implements OnInit {
   }
 
   get locale(): string {
-    return this.languageService.currentLanguage() === 'fr' ? 'fr-CA' : 'en-CA';
+    return this.localizationService.currentLanguage() === 'fr' ? 'fr-CA' : 'en-CA';
   }
 
   get calendarWeeks(): Date[][] {
@@ -168,7 +165,11 @@ export class TimeslotCalendar implements OnInit {
     this.editModel.set({
       start: this.toLocalInput(new Date(slot.startDateTime)),
       end: this.toLocalInput(new Date(slot.endDateTime)),
-      servicesToProvide: (slot.servicesToProvide ?? []).map(service => ({...service})),
+      servicesToProvide: (slot.servicesToProvide ?? []).map(service => {
+        const code = this.serviceCode(service);
+        return this.editableServices().find(option => option.id === code || option.code === code)
+          ?? {id: code, code};
+      }),
     });
     this.editing.set(true);
   }
@@ -176,16 +177,24 @@ export class TimeslotCalendar implements OnInit {
   toggleEditService(service: ServiceType): void {
     this.editModel.update(model => ({
       ...model,
-      servicesToProvide: model.servicesToProvide.some(selected => selected.id === service.id)
-        ? model.servicesToProvide.filter(selected => selected.id !== service.id)
+      servicesToProvide: model.servicesToProvide.some(selected => this.serviceCode(selected) === service.id)
+        ? model.servicesToProvide.filter(selected => this.serviceCode(selected) !== service.id)
         : [...model.servicesToProvide, {...service}],
     }));
   }
 
+  serviceCode(service: ServiceType | string): string {
+    return typeof service === 'string' ? service : service.code ?? service.id ?? '';
+  }
+
   saveEdit(): void {
     const slot = this.selectedSlot();
-    const {start, end} = this.editModel();
+    const {start, end, servicesToProvide} = this.editModel();
     if (!slot?.id || !start || !end) return;
+    if (servicesToProvide.length === 0) {
+      this.error.set('availability.errors.chooseService');
+      return;
+    }
     const startDateTime = new Date(start);
     const endDateTime = new Date(end);
     if (Number.isNaN(startDateTime.getTime()) || endDateTime <= startDateTime) {

@@ -16,7 +16,9 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 
 import java.util.List;
 
@@ -25,6 +27,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @EnableMethodSecurity()
 public class SecurityConfig {
+    private final EmployeeAccessFilter employeeAccessFilter;
     @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
     private String issuerUri;
     @Value("${application.jwt.audience}")
@@ -78,6 +81,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorizeRequests -> authorizeRequests.anyRequest().permitAll())
                 .build();
     }
+
+    @Bean
+    public FilterRegistrationBean<EmployeeAccessFilter> employeeAccessFilterRegistration(EmployeeAccessFilter filter) {
+        FilterRegistrationBean<EmployeeAccessFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
 }*/
 
 /*    private final JwtAuthConverter jwtAuthConverter;
@@ -111,7 +121,8 @@ public class SecurityConfig {
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                );
+                )
+                .addFilterAfter(employeeAccessFilter, BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }

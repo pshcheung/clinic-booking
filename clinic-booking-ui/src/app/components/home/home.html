@@ -6,6 +6,7 @@
       <p class="hero-intro">{{ 'home.heroIntro' | translate }}</p>
       <div class="hero-actions">
         <a class="primary-action" routerLink="/client">{{ 'home.bookSession' | translate }} <span aria-hidden="true">↗</span></a>
+<!--        <a class="text-action" routerLink="/client" *kaHasRoles="['clinic_client_role']; resource:'clinic-one-client' checkRealm:true">{{ 'home.clientDashboard' | translate }} <span aria-hidden="true">↗</span></a>-->
         <a class="text-action" href="#treatments">{{ 'home.exploreTreatments' | translate }} <span aria-hidden="true">↓</span></a>
       </div>
       <div class="hero-note"><span class="note-mark" aria-hidden="true">✳</span><span>{{ 'home.heroNote' | translate }}</span></div>

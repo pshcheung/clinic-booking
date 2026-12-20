@@ -3,7 +3,7 @@ import { RouterOutlet } from '@angular/router';
 
 import {Header} from './components/header/header';
 import {Footer} from './components/footer/footer';
-import {LanguageService} from './services/language.service';
+import {LocalizationService} from './services/localization.service';
 import {TranslatePipe} from '@ngx-translate/core';
 
 @Component({
@@ -19,6 +19,6 @@ import {TranslatePipe} from '@ngx-translate/core';
 })
 export class App {
   constructor() {
-    inject(LanguageService);
+    inject(LocalizationService);
   }
 }

@@ -17,7 +17,7 @@ flowchart LR
   API -. traces .-> Zipkin[Zipkin]
 ```
 
-The API is the application boundary for clinic data. MongoDB stores application documents such as users, therapists, timeslots, appointments, and prescriptions. The currently exposed service-type list is assembled by `ApplicationDataService`. Keycloak handles browser sign-in and issues JWTs; the API acts as an OAuth2 resource server and checks the token issuer, audience, and mapped roles. MySQL appears in alternate/legacy database configurations; the root Compose Keycloak service runs in development mode and does not configure MySQL as its database.
+The API is the application boundary for clinic data. MongoDB stores application documents such as users, therapists, timeslots, and appointments. The currently exposed service-type list is assembled by `ApplicationDataService`. Keycloak handles browser sign-in and issues JWTs; the API acts as an OAuth2 resource server and checks the token issuer, audience, and mapped roles. MySQL appears in alternate/legacy database configurations; the root Compose Keycloak service runs in development mode and does not configure MySQL as its database.
 
 RabbitMQ, MailDev, Eureka, Spring Cloud Config, and Zipkin are supporting infrastructure in the repository. Eureka is used by the Config Server; the clinic API does not currently declare a Spring Cloud Config client dependency. These services are not all required for the basic calendar and availability flow. The root Compose file defines infrastructure containers; the Angular UI and clinic API are run separately during local development.
 
@@ -44,19 +44,33 @@ The root `pom.xml` is a Maven aggregator for `clinic-booking-service` and `clini
 The UI uses standalone Angular components and routes. Its main areas are:
 
 - **Home:** public landing page and entry point to sign-in.
-- **Therapist workspace:** calendar view, availability submission, and timeslot editing. Calendar requests are scoped to the currently visible six-week grid.
-- **Client workspace:** client dashboard shell. It currently requests example book data from a separate development endpoint at `http://localhost:8181/api/books`.
-- **Admin workspace:** admin dashboard shell.
+- **Client workspace (`/client`):** request a session by choosing services and a start time, optionally look up eligible therapists, review upcoming and past appointments, edit or cancel unapproved requests, cancel approved appointments, and manage a personal profile.
+- **Therapist workspace (`/therapist`):** view a calendar of availability and appointments, submit availability for services, and edit pending timeslots. Calendar requests are scoped to the currently visible six-week grid.
+- **Admin workspace (`/admin`):** process appointment requests, assign eligible therapists, update appointment outcomes, review or edit therapist-submitted timeslots, search clients and their appointment history, and create walk-in or phone-in appointments.
+- **Manager workspace (`/manager`):** includes the admin operations dashboard, plus business reports, employee and client directories, and employee application-access controls.
 - **Shared services:** Keycloak integration, language selection, application metadata and service types, and HTTP API clients.
 
 English and French translations live in `clinic-booking-ui/public/i18n/`. Angular obtains the API base URL from `clinic-booking-ui/src/environments/environment.ts` in development and `environment.prod.ts` in production. Keycloak's realm, client ID, and server URL are configured in `clinic-booking-ui/src/app/auth/keycloak.config.ts`.
+
+### User roles and capabilities
+
+The UI route guards and API method-security rules use Keycloak realm roles. Protected dashboard routes also require membership in the `clinic-one` organization.
+
+| Role | Application capabilities |
+| --- | --- |
+| `clinic_client_role` | Use the client dashboard to request appointments, optionally select an available therapist based on services and time, edit or cancel requested appointments, cancel accepted appointments, view appointment history, and update profile details. |
+| `clinic_therapist_role` | Use the therapist workspace to view their own appointments and availability, submit new timeslots, and edit pending timeslots. |
+| `clinic_admin_role` | Use the admin dashboard to manage appointment requests and timeslot reviews, search clients and appointment history, create walk-in or phone-in appointments, and mark accepted appointments completed or unattended. Admins can also access the client dashboard and therapist workspace. |
+| `clinic_manager_role` | Use all admin dashboard operations, plus view business reports for a selected date range (including CSV export), view employee and client personal/contact details, update employee profile/contact details, services, and experience, and enable or disable employee and client application access with a required comment. Managers can also access the therapist workspace. |
+
+Employee access controls apply to therapist employee records stored by the application. Managers can also control client account access. Each access change stores the manager's subject, timestamp, and required comment; when an account is disabled, the API rejects authenticated requests for that account. Managers and admins retain access to manage accounts.
 
 ### Spring Boot API
 
 The API is organized into familiar layers:
 
 - `controller/` exposes HTTP endpoints and applies route-level role rules.
-- `service/` implements registration, therapist, appointment, and application-data operations.
+- `service/` implements therapist, appointment, client, manager, and application-data operations.
 - `repository/` provides MongoDB access.
 - `model/` contains persisted domain objects.
 - `dto/` defines request and response shapes; `mapper/` converts between DTOs and models.
@@ -72,15 +86,30 @@ The main API runs under `clinic-booking-service` (port depends on the active Spr
 | Route | Purpose |
 | --- | --- |
 | `GET /api/public/application-data` | Public clinic metadata and available service types. |
-| `POST /registeruser` | Register a client/user. |
-| `POST /registerdoctor` | Register a therapist. |
-| `POST /loginuser`, `POST /logindoctor` | Legacy login endpoints retained in the API. The current UI sign-in flow uses Keycloak. |
-| `GET /api/v1/therapists/timeslots?startDate=YYYYMMDD&endDate=YYYYMMDD` | Get the authenticated therapist's timeslots for an inclusive date range. |
-| `GET /api/v1/therapists/appointments?startDate=YYYYMMDD&endDate=YYYYMMDD` | Get appointments for the authenticated therapist and date range. |
-| `POST /api/v1/therapists/timeslots` | Submit timeslots. |
-| `PUT /api/v1/therapists/timeslots/{id}` | Update a pending timeslot. |
+| `GET /api/v1/therapists/timeslots?sd=YYYYMMDD&ed=YYYYMMDD` | Get the authenticated therapist's timeslots for an inclusive date range. |
+| `GET /api/v1/therapists/appointments?sd=YYYYMMDD&ed=YYYYMMDD` | Get appointments for the authenticated therapist and date range. |
+| `POST /api/v1/therapists/timeslots` | Submit timeslots. Each `servicesToProvide` value is a service-code string, for example `"servicesToProvide": ["MASSAGE", "PHYSIO"]`. |
+| `PUT /api/v1/therapists/timeslots/{id}` | Update a pending timeslot using service-code strings in `servicesToProvide`; after a successful save the UI refreshes the displayed slot data. |
+| `GET /api/v1/admin/appointments?status=REQUESTED&page=0&size=25` | Page through appointments by status (maximum page size is 100). Admin and manager roles. |
+| `GET /api/v1/admin/appointments/eligible-therapists` | Find therapists with approved service-matching availability at the requested time. |
+| `PUT /api/v1/admin/appointments/{id}/assignment` | Assign an eligible therapist to a requested appointment and accept it. |
+| `POST /api/v1/admin/appointments` | Create and assign a walk-in or phone-in appointment. |
+| `PUT /api/v1/admin/appointments/{id}/status` | Mark an accepted appointment completed or unattended. |
+| `GET /api/v1/admin/timeslots?status=PROPOSED&page=0&size=25` | Page through submitted timeslots by review status. |
+| `PUT /api/v1/admin/timeslots/{id}/decision` | Approve or reject a proposed timeslot. |
+| `PUT /api/v1/admin/timeslots/{id}` | Update a proposed timeslot's services or time. |
+| `GET /api/v1/admin/clients` | Search clients and page through matching records. |
+| `GET /api/v1/admin/clients/appointments` | View a client's past or future appointment history. |
+| `GET /api/v1/manager/employees?firstName=...&lastName=...&page=0&size=25`, `GET /api/v1/manager/clients?firstName=...&lastName=...&phone=...&email=...&page=0&size=25` | Manager-only searchable, paginated employee and client directories, including personal/contact details. Name, phone, and email filters support partial matches. |
+| `PUT /api/v1/manager/employees/{id}/access`, `PUT /api/v1/manager/clients/{id}/access` | Manager-only enable or disable control for employee and client application access. Each request requires an `enabled` value and a comment; actions are stored in access history and disabled accounts are blocked from authenticated API use. |
+| `GET /api/v1/manager/reports/business?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | Manager-only appointment totals and breakdowns by status, service, and therapist. |
+| `POST /api/v1/client/appointments/request` | Create a client appointment request with `REQUESTED` status. |
+| `PUT /api/v1/client/appointments/{id}` | Update a client's own `REQUESTED` appointment. Service codes, start/end times, and comments may be changed; the clinic must reassign a therapist after an update. |
+| `PUT /api/v1/client/appointments/{id}/cancel` | Cancel a client's own `REQUESTED` or `ACCEPTED` appointment. Accepted appointments cannot be edited by the client. |
+| `GET /api/v1/client/appointments/eligible-therapists` | Find therapists with eligible availability for selected services and a requested time. |
+| `GET /api/v1/client/profile`, `PUT /api/v1/client/profile` | Read or update the authenticated client's profile. |
 
-The therapist routes are protected by role checks. See the controller annotations and `security/SecurityConfig.java` for the authoritative access rules and additional legacy endpoints.
+Admin lists are paginated to support large queues. Therapist assignment and walk-in/phone-in creation are checked against approved availability, requested service codes, and overlapping accepted appointments. The therapist routes are protected by role checks. See the active controller annotations and `security/SecurityConfig.java` for the authoritative access rules.
 
 ## Local development
 
@@ -125,6 +154,48 @@ npm start
 
 Open [http://localhost:4200](http://localhost:4200). The development UI calls the API at `http://localhost:8088` and Keycloak at `http://localhost:8080`. The UI loads application metadata during startup, so start the API first.
 
+## Entity state diagrams
+
+These diagrams show transitions supported by the current workflow. A terminal
+state has no further transition exposed by that workflow.
+
+### Appointment
+
+```mermaid
+stateDiagram-v2
+  [*] --> REQUESTED: Online request
+  [*] --> ACCEPTED: Admin creates walk-in or phone-in
+  REQUESTED --> REQUESTED: Client edits request
+  REQUESTED --> ACCEPTED: Admin or manager assigns eligible therapist
+  REQUESTED --> CANCELLED: Client cancels
+  ACCEPTED --> CANCELLED: Client cancels
+  ACCEPTED --> COMPLETED: Admin or manager marks completed
+  ACCEPTED --> UNATTENDED: Admin or manager marks unattended
+  CANCELLED --> [*]
+  COMPLETED --> [*]
+  UNATTENDED --> [*]
+  state REJECTED
+  note right of REJECTED
+    Defined in the enum, with no
+    current workflow transition.
+  end note
+```
+
+### Timeslot
+
+```mermaid
+stateDiagram-v2
+  [*] --> PROPOSED: Therapist submits availability
+  PROPOSED --> PROPOSED: Therapist or reviewer edits
+  PROPOSED --> ACCEPTED: Admin or manager approves
+  PROPOSED --> REJECTED: Admin or manager rejects
+  ACCEPTED --> [*]
+  REJECTED --> [*]
+```
+
+Reviewers can change the service list during approval. Only proposed
+timeslots can be edited or reviewed.
+
 ## Build and tests
 
 Build the Spring Boot API from `clinic-booking-service/`:
@@ -156,5 +227,5 @@ Run the available tests with `mvn test` in `clinic-booking-service/` or `npm tes
 - Keep API date-range behavior consistent with the calendar's `YYYYMMDD` query parameters.
 - Add new public endpoints under `/api/public/` only when they should be accessible without a bearer token.
 - Keep English and French translation keys aligned when changing user-visible text.
-- The repository includes legacy endpoints and configuration alongside the current Keycloak/MongoDB path. Check the active controller, profile, and UI service before relying on older examples or comments.
+- The repository includes legacy configuration alongside the current Keycloak/MongoDB path. Check the active controller, profile, and UI service before relying on older examples or comments.
 - Do not commit passwords, client secrets, exported production data, or real patient information.

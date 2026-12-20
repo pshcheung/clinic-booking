@@ -1,17 +1,13 @@
-import {Component, inject} from '@angular/core';
+import {Component} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
-import {LanguageService} from '../../services/language.service';
+import {HasRolesDirective} from 'keycloak-angular';
 
 @Component({
   standalone: true,
   selector: 'app-home',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, HasRolesDirective],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
-export class Home {
-  constructor() {
-    inject(LanguageService).setPageTitle('home.documentTitle');
-  }
-}
+export class Home {}

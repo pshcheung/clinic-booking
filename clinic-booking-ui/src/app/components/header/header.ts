@@ -3,7 +3,7 @@ import {RouterLink} from '@angular/router';
 import Keycloak from 'keycloak-js';
 import {HasRolesDirective, KEYCLOAK_EVENT_SIGNAL, KeycloakEventType, ReadyArgs, typeEventArgs} from 'keycloak-angular';
 import {TranslatePipe} from '@ngx-translate/core';
-import {AppLanguage, LanguageService} from '../../services/language.service';
+import {AppLanguage, LocalizationService} from '../../services/localization.service';
 
 @Component({
   standalone: true,
@@ -21,7 +21,7 @@ export class Header {
   keycloakStatus: string | undefined;
   private readonly keycloak = inject(Keycloak);
   private readonly keycloakSignal = inject(KEYCLOAK_EVENT_SIGNAL);
-  readonly languageService = inject(LanguageService);
+  readonly localizationService = inject(LocalizationService);
 
   constructor() {
     effect(() => {
@@ -48,6 +48,6 @@ export class Header {
   }
 
   setLanguage(language: AppLanguage): void {
-    this.languageService.setLanguage(language);
+    this.localizationService.setLanguage(language);
   }
 }

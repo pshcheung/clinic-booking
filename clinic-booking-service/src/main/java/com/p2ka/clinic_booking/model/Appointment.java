@@ -7,6 +7,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -17,9 +18,19 @@ import java.time.LocalDateTime;
 public class Appointment extends BaseEntity {
     private LocalDateTime startDateTime;
     private LocalDateTime endDateTime;
-    private Therapist assignedTherapist;
+    private Therapist therapist;  // Requested or assigned
+    private Client requestedBy;
+    private String clientSubject;
+    private List<String> requestedServiceCodes;
     private String comments;
+    private AppointmentSource source;
     private AppointmentStatus status;
+
+    public enum AppointmentSource {
+        ONLINE,
+        WALK_IN,
+        PHONE_IN
+    }
 
     public enum AppointmentStatus {
         REQUESTED("RQT"),
@@ -27,7 +38,7 @@ public class Appointment extends BaseEntity {
         REJECTED("RJT"),
         CANCELLED("CNL"),
         UNATTENDED("UAT"),
-        COMPETED("CMP");
+        COMPLETED("CMP");
 
         AppointmentStatus(String type) {
         }

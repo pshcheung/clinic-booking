@@ -6,6 +6,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.index.Indexed;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Getter
 @Setter
@@ -13,16 +17,18 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @AllArgsConstructor
 @NoArgsConstructor
 public class User extends BaseEntity {
+    @Indexed(unique = true, sparse = true)
     private String subject;  // unique id from the issuer.
-    private String emailAddress;
     private String firstName;
     private String lastName;
-    private String contactPhoneNumber;
     private String gender;
-    private String age;
+    private LocalDate dateOfBirth;
+    private String emailAddress;
+    private String contactPhoneNumber;
     private String addressLine1;
     private String addressLine2;
     private String city;
     private String province;
-    private String status;
+    private Boolean accessEnabled;
+    private List<ApplicationAccessAuditEntry> accessHistory;
 }

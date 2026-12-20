@@ -18,4 +18,14 @@ import java.util.List;
 public class Client extends User {
     private Client referredBy;
     private List<Appointment> appointments;
+    private ChannelType channel;
+
+    public enum ChannelType {
+        WEB("WEB"),
+        PHONE("PHN"),
+        WALK_IN("WLK");
+
+        ChannelType(String type) {
+        }
+    }
 }

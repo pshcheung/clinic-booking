@@ -3,19 +3,18 @@ package com.p2ka.clinic_booking.mapper;
 import com.p2ka.clinic_booking.dto.AppointmentDto;
 import com.p2ka.clinic_booking.model.Appointment;
 import com.p2ka.clinic_booking.model.Therapist;
-import org.bson.types.ObjectId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.Named;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
-public interface AppointmentMapper {
+public interface AppointmentMapper extends ObjectIdMapper {
     @Mapping(target = "id", source = "id", qualifiedByName = "objectIdToString")
     @Mapping(target = "startDateTime", source = "startDateTime")
     @Mapping(target = "endDateTime", source = "endDateTime")
-    @Mapping(target = "assignedTherapistId", source = "assignedTherapist", qualifiedByName = "therapistToId")
-    @Mapping(target = "assignedTherapistName", source = "assignedTherapist", qualifiedByName = "therapistToName")
+    @Mapping(target = "assignedTherapistId", source = "therapist", qualifiedByName = "therapistToId")
+    @Mapping(target = "assignedTherapistName", source = "therapist", qualifiedByName = "therapistToName")
     @Mapping(target = "comments", source = "comments")
     @Mapping(target = "createdDateTime", source = "createdDateTime")
     @Mapping(target = "status", source = "status", qualifiedByName = "appointmentStatusToString")
@@ -24,23 +23,17 @@ public interface AppointmentMapper {
     @Mapping(target = "id", source = "id", qualifiedByName = "stringToObjectId")
     @Mapping(target = "startDateTime", source = "startDateTime")
     @Mapping(target = "endDateTime", source = "endDateTime")
-    @Mapping(target = "assignedTherapist", ignore = true)
+    @Mapping(target = "therapist", ignore = true)
+    @Mapping(target = "requestedBy", ignore = true)
+    @Mapping(target = "clientSubject", ignore = true)
+    @Mapping(target = "requestedServiceCodes", ignore = true)
+    @Mapping(target = "source", ignore = true)
     @Mapping(target = "comments", source = "comments")
     @Mapping(target = "status", source = "status", qualifiedByName = "stringToAppointmentStatus")
     @Mapping(target = "createdDateTime", ignore = true)
     @Mapping(target = "lastUpdatedDateTime", ignore = true)
     @Mapping(target = "lastUpdatedBy", ignore = true)
-    Appointment toModel(AppointmentDto timeSlotDto);
-
-    @Named("objectIdToString")
-    default String objectIdToString(ObjectId id) {
-        return id == null ? null : id.toHexString();
-    }
-
-    @Named("stringToObjectId")
-    default ObjectId stringToObjectId(String id) {
-        return id == null || id.isBlank() ? null : new ObjectId(id);
-    }
+    Appointment toModel(AppointmentDto appointmentDto);
 
     @Named("therapistToId")
     default String therapistToId(Therapist therapist) {

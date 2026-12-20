@@ -9,6 +9,7 @@ export interface ApplicationService {
   code: string;
   name: string;
   description: string;
+  minimumDuration: number;
   clientRateCode: string;
   therapistRateCode: string;
 }

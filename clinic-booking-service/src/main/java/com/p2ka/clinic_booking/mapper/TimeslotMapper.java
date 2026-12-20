@@ -3,7 +3,6 @@ package com.p2ka.clinic_booking.mapper;
 import com.p2ka.clinic_booking.dto.TimeslotDto;
 import com.p2ka.clinic_booking.model.ServiceType;
 import com.p2ka.clinic_booking.model.Timeslot;
-import org.bson.types.ObjectId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -13,7 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
-public interface TimeslotMapper {
+public interface TimeslotMapper extends ObjectIdMapper {
     @Mapping(target = "id", source = "id", qualifiedByName = "objectIdToString")
     @Mapping(target = "servicesToProvide", source = "servicesToProvide", qualifiedByName = "serviceTypesToCodes")
     @Mapping(target = "startDateTime", source = "startDateTime")
@@ -33,16 +32,6 @@ public interface TimeslotMapper {
     @Mapping(target = "lastUpdatedDateTime", ignore = true)
     @Mapping(target = "lastUpdatedBy", ignore = true)
     Timeslot toModel(TimeslotDto timeSlotDto);
-
-    @Named("objectIdToString")
-    default String objectIdToString(ObjectId id) {
-        return id == null ? null : id.toHexString();
-    }
-
-    @Named("stringToObjectId")
-    default ObjectId stringToObjectId(String id) {
-        return id == null || id.isBlank() ? null : new ObjectId(id);
-    }
 
     @Named("serviceTypesToCodes")
     default String[] serviceTypesToCodes(List<ServiceType> serviceTypes) {

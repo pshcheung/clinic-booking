@@ -1,7 +1,7 @@
 import {Component, computed, inject, signal} from '@angular/core';
 import {applyEach, form, FormField, FormRoot, required} from '@angular/forms/signals';
 import {TranslatePipe} from '@ngx-translate/core';
-import {LanguageService} from '../../../services/language.service';
+import {LocalizationService} from '../../../services/localization.service';
 import {ServiceType} from '../../../models/service-type';
 import {Timeslot, TimeslotStatus} from '../../../models/timeslot';
 import {TimeslotStore} from '../../../stores/timeslot-store';
@@ -27,11 +27,7 @@ interface ScheduleFormModel {
 export class AddTimeslot {
   protected readonly timeslotStore = inject(TimeslotStore);
   private readonly applicationDataStore = inject(ApplicationDataStore);
-  private readonly languageService = inject(LanguageService);
-
-  constructor() {
-    this.languageService.setPageTitle('availability.documentTitle');
-  }
+  private readonly localizationService = inject(LocalizationService);
 
   readonly serviceTypes = computed<ServiceType[]>(() =>
     this.applicationDataStore.applicationData()?.availableServices.map(service => ({
@@ -121,7 +117,7 @@ export class AddTimeslot {
   }
 
   formatDate(date: Date): string {
-    return new Intl.DateTimeFormat(this.languageService.currentLanguage() === 'fr' ? 'fr-CA' : 'en-CA', {weekday: 'short', month: 'short', day: 'numeric'}).format(date);
+    return new Intl.DateTimeFormat(this.localizationService.currentLanguage() === 'fr' ? 'fr-CA' : 'en-CA', {weekday: 'short', month: 'short', day: 'numeric'}).format(date);
   }
 
   onSubmit(): void {
@@ -183,7 +179,9 @@ export class AddTimeslot {
       const slot = new Timeslot();
       slot.startDateTime = this.dateAtTime(date, period.start);
       slot.endDateTime = this.dateAtTime(date, period.end);
-      slot.servicesToProvide = services.map(service => ({...service}));
+      slot.servicesToProvide = services
+        .map(service => service.code ?? service.id)
+        .filter((code): code is string => !!code);
       slot.status = TimeslotStatus.PROPOSED;
       return slot;
     }));
