@@ -1,5 +1,5 @@
 server:
-  port: 3333
+  port: ${PORT:8888}
   shutdown: graceful
 
 spring:
@@ -14,7 +14,7 @@ spring:
 #          uri: https://github.com/spring-cloud-samples/config-repo
 #          uri: file:/C:/dev/event-tracker_base/service/config-repo
         native:
-          search-locations=file://C:/dev/clinc-booking/config-repo/application.yml
+          search-locations: ${CONFIG_REPO_LOCATION:file:/data/configs}
 
 eureka:
   client:

@@ -1,0 +1,8 @@
+# Start this overlay with compose.local.yml to run the API and UI on the host.
+services:
+  api:
+    profiles:
+      - container-app
+  ui:
+    profiles:
+      - container-app

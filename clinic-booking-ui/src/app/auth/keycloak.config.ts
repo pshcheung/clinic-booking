@@ -18,11 +18,9 @@ const apiCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
 export const provideKeycloakAngular = () =>
   provideKeycloak({
     config: {
-//      realm: 'keycloak-angular-sandbox',
-      realm: 'clinic-booking',
-      url: 'http://localhost:8080',
-//      clientId: 'keycloak-angular'
-      clientId: 'clinic-one-client'
+      realm: environment.realm,
+      url: environment.keycloakURL,
+      clientId: environment.clientId
     },
     initOptions: {
       onLoad: 'check-sso',

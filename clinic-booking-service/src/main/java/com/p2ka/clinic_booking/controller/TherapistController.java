@@ -22,7 +22,6 @@ public class TherapistController {
     @Autowired
     private TherapistService therapistService;
     @GetMapping("/timeslots")
-    @CrossOrigin(origins = "http://localhost:4200")
     @PreAuthorize("hasAnyRole('ROLE_clinic_therapist_role', 'ROLE_clinic_manager_role', 'ROLE_clinic_admin_role')")
     public ResponseEntity<List<TimeslotDto>> getTimeslots(
             @Valid @ModelAttribute("userForm") LookupPeriodParameter periodParameter,
@@ -31,7 +30,6 @@ public class TherapistController {
     }
 
     @GetMapping("/appointments")
-    @CrossOrigin(origins = "http://localhost:4200")
     @PreAuthorize("hasAnyRole('ROLE_clinic_therapist_role', 'ROLE_clinic_manager_role', 'ROLE_clinic_admin_role')")
     public ResponseEntity<List<Appointment>> getAppointments(
             @Valid @ModelAttribute("userForm") LookupPeriodParameter periodParameter,
@@ -40,7 +38,6 @@ public class TherapistController {
     }
 
     @PostMapping("/timeslots")
-    @CrossOrigin(origins = "http://localhost:4200")
     @PreAuthorize("hasAnyRole('ROLE_clinic_therapist_role', 'ROLE_clinic_manager_role', 'ROLE_clinic_admin_role')")
     public String addTimeslots(@RequestBody List<TimeslotDto> timeslots,
                                @AuthenticationPrincipal Jwt jwtToken) {
@@ -49,7 +46,6 @@ public class TherapistController {
     }
 
     @PutMapping("/timeslots/{id}")
-    @CrossOrigin(origins = "http://localhost:4200")
     @PreAuthorize("hasAnyRole('ROLE_clinic_therapist_role', 'ROLE_clinic_manager_role', 'ROLE_clinic_admin_role')")
     public ResponseEntity<Timeslot> updateTimeslot(@PathVariable String id,
                                                    @RequestBody TimeslotDto changes,

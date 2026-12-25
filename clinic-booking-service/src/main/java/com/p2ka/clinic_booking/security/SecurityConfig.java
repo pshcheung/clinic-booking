@@ -30,6 +30,8 @@ public class SecurityConfig {
     private final EmployeeAccessFilter employeeAccessFilter;
     @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
     private String issuerUri;
+    @Value("${KEYCLOAK_JWKS_URL:}")
+    private String jwkSetUri;
     @Value("${application.jwt.audience}")
     private String expectedAudience;
 
@@ -158,7 +160,9 @@ public class SecurityConfig {
     @Bean
     public JwtDecoder jwtDecoder() {
         // Automatically fetches JWKS URI from issuer-uri to validate signature and exp/nbf
-        NimbusJwtDecoder jwtDecoder = (NimbusJwtDecoder) JwtDecoders.fromIssuerLocation(issuerUri);
+        NimbusJwtDecoder jwtDecoder = jwkSetUri.isBlank()
+                ? (NimbusJwtDecoder) JwtDecoders.fromIssuerLocation(issuerUri)
+                : NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
 
         // Combine default issuer/timestamp validation with custom Audience validation
         OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(issuerUri);

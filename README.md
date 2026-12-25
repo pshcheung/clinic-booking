@@ -50,7 +50,9 @@ The UI uses standalone Angular components and routes. Its main areas are:
 - **Manager workspace (`/manager`):** includes the admin operations dashboard, plus business reports, employee and client directories, and employee application-access controls.
 - **Shared services:** Keycloak integration, language selection, application metadata and service types, and HTTP API clients.
 
-English and French translations live in `clinic-booking-ui/public/i18n/`. Angular obtains the API base URL from `clinic-booking-ui/src/environments/environment.ts` in development and `environment.prod.ts` in production. Keycloak's realm, client ID, and server URL are configured in `clinic-booking-ui/src/app/auth/keycloak.config.ts`.
+English and French translations live in `clinic-booking-ui/public/i18n/`. Angular loads its API and Keycloak settings from `runtime-config.json` at startup.
+
+For Docker and GCP deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### User roles and capabilities
 
@@ -119,40 +121,84 @@ Admin lists are paginated to support large queues. Therapist assignment and walk
 - Node.js 26.11.1 and npm 11.20.0 (the UI declares these versions)
 - Docker with the Docker Compose plugin
 
-### 1. Start the local dependencies
+### Build Docker images
 
-From the repository root, start the core development dependencies:
+From the repository root, build each app image:
 
 ```powershell
-docker compose up -d mongodb mysql keycloak rabbitmq mail-dev zipkin
+docker compose -f compose.local.yml build api
+docker compose -f compose.local.yml build ui
+docker compose -f compose.local.yml build config-server
 ```
 
-MongoDB is published on port `27017`, Keycloak on `8080`, RabbitMQ on `5672` (management UI `15672`), MailDev SMTP on `1025` (web UI `1080`), Zipkin on `9411`, and MySQL on `3306`. The Compose files contain development defaults; replace them with local secrets before using the setup beyond a private development machine.
-
-The local Keycloak configuration imports the realm from `configs/keycloak/`. The UI and API expect the `clinic-booking` realm at `http://localhost:8080`.
-
-### 2. Start the API
-
-In a second terminal:
+MongoDB, MySQL, Keycloak, RabbitMQ, MailDev, and Zipkin use published images.
+Pull those images with:
 
 ```powershell
-cd clinic-booking-service
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+docker compose -f compose.local.yml pull mongodb mysql keycloak rabbitmq mail-dev zipkin
 ```
 
-The development profile configures the API for MongoDB and Keycloak and uses port `8088`. The base `application.properties` declares port `8081`; use the same profile and API URL expected by the UI when developing locally. The API's configured MongoDB and Keycloak issuer must be reachable from the host.
-
-### 3. Start the UI
-
-In a third terminal:
+To rebuild all three app images without cached layers:
 
 ```powershell
-cd clinic-booking-ui
-npm ci
+docker compose -f compose.local.yml build --no-cache api ui config-server
+```
+
+### 1. Start the local Docker stack
+
+From the repository root, set the Keycloak realm export directory and start
+the app and its local services. This restore configuration preserves the
+existing realm users, roles, and clients:
+
+```powershell
+$env:KEYCLOAK_IMPORT_DIR = (Resolve-Path "backups/keycloak-20261223-185401/realm").Path
+docker compose -f compose.local.yml -f compose.keycloak.yml up --build -d
+```
+
+The UI is at [http://localhost:4200](http://localhost:4200), the API at `http://localhost:8188`, and Keycloak at `http://localhost:8080`. Supporting services are Config Server on `8888`, RabbitMQ on `5672` (management UI `15672`), MailDev SMTP on `1025` (web UI `1080`), Zipkin on `9411`, and MySQL on `3306`.
+
+Stop the same Compose project with:
+
+```powershell
+docker compose -f compose.local.yml -f compose.keycloak.yml down
+```
+
+Set `KEYCLOAK_IMPORT_DIR` again when opening a new PowerShell session. For a fresh local setup without the exported realm backup, use `compose.local.yml` without the restore override. Compose volumes persist database data across `down` and `up`.
+
+### Run the API from an IDE and the UI from Node.js
+
+From the repository root, stop the Docker API and UI, then start the supporting
+containers without those two application containers:
+
+```powershell
+$env:KEYCLOAK_IMPORT_DIR = (Resolve-Path "backups/keycloak-20261223-185401/realm").Path
+docker compose -f compose.local.yml -f compose.keycloak.yml stop api ui
+docker compose -f compose.local.yml -f compose.keycloak.yml -f compose.ide.yml up -d
+```
+
+Run the API from `clinic-booking-service/`:
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
+Run the UI from `clinic-booking-ui/` in another terminal:
+
+```powershell
 npm start
 ```
 
-Open [http://localhost:4200](http://localhost:4200). The development UI calls the API at `http://localhost:8088` and Keycloak at `http://localhost:8080`. The UI loads application metadata during startup, so start the API first.
+The IDE API listens on `http://localhost:8088`. Angular's local runtime config
+uses that port and Keycloak at `http://localhost:8080`.
+
+### Run API and UI in Docker instead
+
+```powershell
+docker compose -f compose.local.yml -f compose.keycloak.yml up --build -d api ui
+```
+
+The Docker API publishes on `http://localhost:8188` to avoid a port already
+in use on the host.
 
 ## Entity state diagrams
 
@@ -174,7 +220,7 @@ stateDiagram-v2
   CANCELLED --> [*]
   COMPLETED --> [*]
   UNATTENDED --> [*]
-  state REJECTED
+  state "Rejected" as REJECTED
   note right of REJECTED
     Defined in the enum, with no
     current workflow transition.
@@ -216,11 +262,11 @@ Run the available tests with `mvn test` in `clinic-booking-service/` or `npm tes
 
 | Setting | Location | Notes |
 | --- | --- | --- |
-| API port and CORS origins | `clinic-booking-service/src/main/resources/application.properties` and `application-dev.yml` | Base port is `8081`; the dev profile currently uses `8088`. CORS defaults to `http://localhost:4200`. |
-| API database and issuer settings | `clinic-booking-service/src/main/resources/application-dev.yml` | Development MongoDB and Keycloak issuer settings. Keep credentials out of committed files. |
-| UI API base URL | `clinic-booking-ui/src/environments/environment.ts` and `environment.prod.ts` | Development points to `8088`; production currently points to `8081`. |
-| Keycloak connection | `clinic-booking-ui/src/app/auth/keycloak.config.ts` | Realm `clinic-booking`, client `clinic-one-client`, local server `http://localhost:8080`. |
-| Clinic metadata | `clinic-booking-service/src/main/resources/application-dev.yml` and `ApplicationDataService` | Title, version, organization code, and configured service types. |
+| API port and CORS origins | `clinic-booking-service/src/main/resources/application.properties` and `application-dev.properties` | Base port is `8081`; the dev profile uses `8088`. CORS defaults to `http://localhost:4200`. |
+| API database and issuer settings | Spring properties and environment variables | See [DEPLOYMENT.md](DEPLOYMENT.md) for Docker and GCP settings. |
+| UI API base URL | `clinic-booking-ui/public/runtime-config.json` | Docker containers generate this file from environment variables. |
+| Keycloak connection | `clinic-booking-ui/public/runtime-config.json` | Local defaults use realm `clinic-booking`, client `clinic-one-client`, and `http://localhost:8080`. |
+| Clinic metadata | `clinic-booking-service/src/main/resources/application.properties` and `ApplicationDataService` | Title, version, organization code, and configured service types. |
 
 ## Notes for contributors
 

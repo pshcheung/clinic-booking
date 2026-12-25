@@ -1,0 +1,6 @@
+{
+  "apiURL": "http://localhost:8088",
+  "keycloakURL": "http://localhost:8080",
+  "realm": "clinic-booking",
+  "clientId": "clinic-one-client"
+}

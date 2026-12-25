@@ -1,0 +1,8 @@
+# Use with compose.local.yml and set KEYCLOAK_IMPORT_DIR to the export directory.
+services:
+  keycloak:
+    volumes: !override
+      - type: bind
+        source: ${KEYCLOAK_IMPORT_DIR:?Set KEYCLOAK_IMPORT_DIR to the exported realm directory}
+        target: /opt/keycloak/data/import
+        read_only: true
